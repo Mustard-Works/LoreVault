@@ -413,6 +413,7 @@ one `json.dumps(list(row))` line per row. Byte-identical `.db` files are not req
 | R21 | RT §6 | "No subprocess in `src/lorevault/`" is scoped to v0.1.0. |
 | R22 | RT §5.2 | Test files join their atomic nodes' `files:`. |
 | R23 | Audit, slice 02 (replan) | Pre-release `hyper_readme.py check` exits 3 by design (no dated CHANGELOG version); slice 02's oracle asserts exit 3 with `CHANGELOG.md has no released version`, and its proof adds exit 0 on a scratch copy with the release applied. The exit-0 gate stays in slice 06 (`check --release v0.1.0`). |
+| R24 | Audit, slice 03 (replan) | `load_record` takes `str` (slice 03), so §5.4.4 case 6's undecodable bytes can only be caught where the compiler reads the file. Slice 04 owns that test: invalid UTF-8 in a `*.yaml` file raises `SchemaError` with the vault-relative path and leaves no partial DB. Nothing else in slice 04 changes. |
 
 ## 6. Negative Constraints
 - **DO NOT** add a runtime dependency beyond the stdlib and `pyyaml>=6.0`, or a dev dependency

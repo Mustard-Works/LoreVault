@@ -45,7 +45,9 @@ with the Recommended options:
 
 ## Mini-requirements
 
-1. US5 (file-level half): `compile_vault` raises `SchemaError` for §5.4.4 case 7 (duplicate id
+1. US5 (file-level half): `compile_vault` raises `SchemaError` for §5.4.4 case 6's undecodable
+   bytes (a `*.yaml` file that is not valid UTF-8; `.path` is its vault-relative path, the message
+   holds no absolute path, and the build leaves no partial DB), case 7 (duplicate id
    within `entities/` or `events/`, naming both files) and case 10 (a disallowed directory entry:
    `.yml`, `Duke.YAML`, `notes.md`, `x.yaml.bak`, a subdirectory, a dangling symlink), while
    dotfiles (`.gitkeep`, `._x.yaml`, `.DS_Store`) are skipped; a UTF-8 BOM file compiles.
@@ -64,7 +66,8 @@ with the Recommended options:
   `events`): missing subdir is empty; skip names starting with `.`; any other entry that is not a
   regular file named `*.yaml` (lowercase, exact suffix) is `SchemaError` (case 10); sort by
   `(unicodedata.normalize("NFC", name), name)`; vault-relative POSIX paths for messages.
-- [ ] Task 2: Read bytes, decode `utf-8-sig` (decode error → `SchemaError`), call
+- [ ] Task 2: Read bytes, decode `utf-8-sig` (a `UnicodeDecodeError` → `SchemaError` whose `.path`
+  is the vault-relative path; case 6, undecodable bytes), call
   `schema.load_record` and `parse_entity`/`parse_event`. Check duplicate ids per directory (case 7).
 - [ ] Task 3: The §5.5.1 DDL verbatim and the §5.5.2 row encoding (canonical JSON, insert order).
 - [ ] Task 4: File handling per §5.5.4: check `db_path.parent` exists; temp
@@ -75,7 +78,8 @@ with the Recommended options:
   `__all__ = ["__version__", "compile_vault", "SchemaError"]`. Signature exactly
   `def compile_vault(vault_dir: Path, db_path: Path) -> sqlite3.Connection`.
 - [ ] Task 6: `tests/test_compiler.py` (vaults built in `tmp_path`): `dump_tables()` helper
-  (§5.5.3); tests for case 7 and every case-10 variant and the dotfile skips; BOM; NFC/NFD names
+  (§5.5.3); tests for case 6 (undecodable bytes, e.g. `b"id: \xff\xfe\n"`), case 7 and every
+  case-10 variant and the dotfile skips; BOM; NFC/NFD names
   (`café.yaml` written both ways in two vaults give the same order); US6; US7 (`PRAGMA table_info`
   per table and the `sqlite_master` inventory); US10 failure and success paths, including a
   planted stale `lorevault.db-journal` that is gone after success; an empty vault and a vault with
@@ -94,14 +98,15 @@ with the Recommended options:
 
 ## Proof contract
 
-- [ ] `pytest tests/test_compiler.py` exits 0 via the lease, with named tests for cases 7 and 10, US6, US7 and US10.
+- [ ] `pytest tests/test_compiler.py` exits 0 via the lease, with named tests for cases 6 (undecodable bytes), 7 and 10, US6, US7 and US10.
 - [ ] The US10 test shows the old db's SHA-256 unchanged after a failed compile and no `*.tmp-*` left behind.
+- [ ] The case 6 test writes `entities/bad.yaml` with invalid UTF-8 bytes and shows `SchemaError` with `.path == "entities/bad.yaml"`, no absolute path in `str(err)`, and no partial DB: a pre-existing `db_path` keeps its SHA-256, a fresh `db_path` is not created, and no `*.tmp-*` remains.
 - [ ] A test asserts `list(inspect.signature(lorevault.compile_vault).parameters) == ["vault_dir", "db_path"]` and `typing.get_type_hints(lorevault.compile_vault) == {"vault_dir": Path, "db_path": Path, "return": sqlite3.Connection}`.
 - [ ] `grep -n -E 'FOREIGN|REFERENCES|subprocess|shell=True' src/lorevault/compiler.py` finds nothing.
 
 ## Source material
 
-- `missions/v010/SPEC.md` §5.1, §5.4.1, §5.4.4 (cases 7, 10), §5.5, §5.10 R6, R10, R11, R15.
+- `missions/v010/SPEC.md` §5.1, §5.4.1, §5.4.4 (cases 6 undecodable bytes, 7, 10), §5.5, §5.10 R6, R10, R11, R15, R24.
 - `docs/handoff/v0.1.0.md` (SQLite schema, signature, sorted order).
 
 ## Intent visual
