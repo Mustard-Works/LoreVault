@@ -11,6 +11,7 @@
 ## Artifacts
 
 - proof/01-licences.md - guard PASS: all 7 locked packages plus flit_core, vendored tomli and uv are on the narrow licence list, read before uv sync
+- proof/02-qa.md - qa PASS: fresh-venv install and test_package pass via lease (job=audit-01-fresh rc=0); wheel METADATA License-Expression MIT; licence scan 6/6 safe
 
 ## Residue / caveats
 

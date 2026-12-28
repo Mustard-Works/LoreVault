@@ -2,7 +2,7 @@
 id: OPR.99.0.1.1
 slice: 01-scaffold
 mission: v010
-status: active
+status: done
 stage: wip
 verified: "2026-12-28 against scaffold (hyper_scope slice create)"
 created: "2026-12-28"
@@ -10,7 +10,7 @@ intent: "Create the installable lorevault package skeleton (MIT LICENSE, pyproje
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: package_scaffold
 parent: lorevault
 hacf_touches: [LICENSE, pyproject.toml, uv.lock, ".gitignore", README.md, src/lorevault/__init__.py, tests/test_package.py]
