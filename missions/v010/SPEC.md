@@ -412,6 +412,7 @@ one `json.dumps(list(row))` line per row. Byte-identical `.db` files are not req
 | R20 | F-20 | Faction name in two fixture lines only; neutral placeholder until TJ answers. |
 | R21 | RT §6 | "No subprocess in `src/lorevault/`" is scoped to v0.1.0. |
 | R22 | RT §5.2 | Test files join their atomic nodes' `files:`. |
+| R23 | Audit, slice 02 (replan) | Pre-release `hyper_readme.py check` exits 3 by design (no dated CHANGELOG version); slice 02's oracle asserts exit 3 with `CHANGELOG.md has no released version`, and its proof adds exit 0 on a scratch copy with the release applied. The exit-0 gate stays in slice 06 (`check --release v0.1.0`). |
 
 ## 6. Negative Constraints
 - **DO NOT** add a runtime dependency beyond the stdlib and `pyyaml>=6.0`, or a dev dependency
