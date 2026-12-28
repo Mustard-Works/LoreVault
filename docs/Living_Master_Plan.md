@@ -36,6 +36,9 @@
 - License Constraint: MIT License; zero copyleft (GPL/AGPL/LGPL) dependencies.
 - Workflow Constraint: Must remain local-first, plain-text Git compatible, and independent of hosted SaaS or proprietary VTT replacements.
 - UX Constraint: Avoid cumbersome manual canon promotion gates; the Lore Keeper skill handles routine updates, consistency checks, and retirements autonomously.
+- Later (not v0.1.0): fictional-calendar support. Evaluate the options in TJ's notes on open-source fictional calendar libraries, with a licence check before any library's code is read. Until then `world_time.start`/`end` are integers on the campaign's own calendar (TJ 2026-12-28, Q1 "A for now").
+- Later (not v0.1.0): timed entity conditions that switch on and off at world times (for example corrupted/cleansed, cursed/curse lifted), kept separate from the single lifecycle `status` (TJ 2026-12-28, Q2).
+- Status values can be added later: entity and event `status` values are add-only, like schema fields. A later version may add a value but never renames or removes one, so files written earlier stay valid (TJ 2026-12-28, Q2).
 
 ## The Graveyard
 *No failed iterations or discarded designs yet.*
@@ -53,3 +56,4 @@
 - 2026-12-27: Drafted Step 6 consistency check rule matrix (`LV-CHK-001` through `LV-CHK-006`) and quarantine payload format.
 - 2026-12-27: Approved and locked Step 6 consistency check rule matrix; drafted Step 7 one-way Foundry VTT export mapping.
 - 2026-12-27: Approved and locked Step 7 one-way Foundry VTT export mapping; v1 planning architecture complete across all 4 phases.
+- 2026-12-28: Released v0.1.0 (package scaffold, schema, SQLite compiler, sample vault); recorded the fictional-calendar and timed-condition "Later" items and the add-only status rule.

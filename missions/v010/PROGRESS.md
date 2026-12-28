@@ -18,5 +18,5 @@
 | OPR.99.0.1.3 | 03-schema | audited | OPR.99.0.1.1 | 2026-12-28T16:03:36+00:00 audited |
 | OPR.99.0.1.4 | 04-compiler | audited | OPR.99.0.1.3 | 2026-12-28T16:13:33+00:00 audited |
 | OPR.99.0.1.5 | 05-fixture-vault | audited | OPR.99.0.1.4 | 2026-12-28T16:18:45+00:00 audited |
-| OPR.99.0.1.6 | 06-release-gate | compiled | OPR.99.0.1.2, OPR.99.0.1.5 | 2026-12-28T08:49:21+00:00 compiled |
+| OPR.99.0.1.6 | 06-release-gate | executed | OPR.99.0.1.2, OPR.99.0.1.5 | 2026-12-28T18:46:42+00:00 executed |
 <!-- END HACF GENERATED: slice-table -->

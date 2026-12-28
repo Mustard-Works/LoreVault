@@ -18,7 +18,7 @@ observations:
   - observer: party
     known_from_session: 12
     certainty: suspected
-    projection: The party suspects FACTION_PLACEHOLDER poisoned the duke.
+    projection: The party suspects the Ashen Hand poisoned the duke.
   - observer: party
     known_from_session: 14
     certainty: certain

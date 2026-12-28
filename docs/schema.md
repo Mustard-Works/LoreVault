@@ -110,7 +110,8 @@ list is the one that wins a tie.
 
 Later versions add fields (alias visibility, lifecycle, and so on) and never change or remove one
 that is listed here. Because an unknown key is an error, a file written for a later version is
-refused by an earlier one rather than loaded with fields dropped.
+refused by an earlier one rather than loaded with fields dropped. Enum values are add-only too: a
+later version may add a status, never rename or remove one.
 
 ## Example entity
 

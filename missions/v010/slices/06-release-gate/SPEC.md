@@ -10,7 +10,7 @@ intent: "Apply TJ's faction-name answer (the Ashen Hand), flip the docs to relea
 depends_on: [OPR.99.0.1.2, OPR.99.0.1.5]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: release_docs
 parent: null
 hacf_touches: [CHANGELOG.md, docs/ROADMAP.md, README.md, docs/Living_Master_Plan.md, docs/schema.md, tests/fixtures/sample_vault/entities/rival_faction.yaml, tests/fixtures/sample_vault/events/duke_poisoned.yaml]
@@ -65,7 +65,7 @@ architecture and red team. TJ's answers are in (mission §5.10 R25-R27), so noth
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: Replace `FACTION_PLACEHOLDER` in its two fixture lines, exactly:
+- [x] Task 1: Replace `FACTION_PLACEHOLDER` in its two fixture lines, exactly:
   - `tests/fixtures/sample_vault/entities/rival_faction.yaml`: `name: FACTION_PLACEHOLDER` becomes
     `name: Ashen Hand`.
   - `tests/fixtures/sample_vault/events/duke_poisoned.yaml`, the session-12 projection:
@@ -73,14 +73,14 @@ architecture and red team. TJ's answers are in (mission §5.10 R25-R27), so noth
     `The party suspects the Ashen Hand poisoned the duke.`
   The id `faction:rival_faction`, the file names and every test stay as they are. Run the suite
   (lease); `hyper_data.py validate` still exits 0.
-- [ ] Task 2: `CHANGELOG.md`: rename `[Unreleased]` to `## [0.1.0] - <release date>`, add
+- [x] Task 2: `CHANGELOG.md`: rename `[Unreleased]` to `## [0.1.0] - <release date>`, add
   `### Data licence` with `hyper_data.py release-lines` output verbatim, the "tested on the host's
   Python only" line, and this deviation line (or the same facts in one sentence): "The sample
   vault's faction is the invented Ashen Hand, not the published-setting name the v0.2.0 handoff
   gate uses; that gate's `suspected` projection is the one naming the Ashen Hand." Never write a
   published-setting name into the CHANGELOG or README.
-- [ ] Task 3: `docs/ROADMAP.md`: move `v0.1.0` from Planned to Built.
-- [ ] Task 4: `docs/Living_Master_Plan.md` (the working copy only; never `docs/handoff/`):
+- [x] Task 3: `docs/ROADMAP.md`: move `v0.1.0` from Planned to Built.
+- [x] Task 4: `docs/Living_Master_Plan.md` (the working copy only; never `docs/handoff/`):
   - one change-log line for the v0.1.0 release;
   - under "Known Constraints & Open Questions", after the `UX Constraint:` line, these three lines
     verbatim (TJ 2026-12-28, Q1 and Q2):
@@ -91,11 +91,11 @@ architecture and red team. TJ's answers are in (mission §5.10 R25-R27), so noth
 - Status values can be added later: entity and event `status` values are add-only, like schema fields. A later version may add a value but never renames or removes one, so files written earlier stay valid (TJ 2026-12-28, Q2).
 ```
 
-- [ ] Task 5: `docs/schema.md`, section `## Forward compatibility`: append to its paragraph the
+- [x] Task 5: `docs/schema.md`, section `## Forward compatibility`: append to its paragraph the
   sentence "Enum values are add-only too: a later version may add a status, never rename or remove
   one." No other schema, code or test change. Run `tests/test_schema.py` (lease) so the US4 docs
   test still passes.
-- [ ] Task 6: Run gate items 1-7 of mission §5.8 on the release commit and paste each command, exit
+- [x] Task 6: Run gate items 1-7 of mission §5.8 on the release commit and paste each command, exit
   code and the commit sha into the proof. The hostname/username scan is run as
   `git diff <base>..HEAD --unified=0 | grep '^+' | sed "s#github\.com/$(id -un)/##g" | grep -n -i -F -e "$(hostname)" -e "$(id -un)"`
   (expect no output). The `sed` removes only the literal `github.com/<handle>/` link form TJ
@@ -103,7 +103,7 @@ architecture and red team. TJ's answers are in (mission §5.10 R25-R27), so noth
   Its terms are never written to a file or the proof. Gate item 7 (the token grep) is run as the
   product-scoped `git grep -n FACTION_PLACEHOLDER -- . ':(exclude)missions/' ':(exclude)spec/' ':(exclude)lore/' ':(exclude)docs/handoff/'`
   (expect no output, exit 1), not the unscoped form §5.8 shows, which matches the planning prose.
-- [ ] Task 7: Hand the gate result to the lead. The lead merges, tags `v0.1.0` and pushes under
+- [x] Task 7: Hand the gate result to the lead. The lead merges, tags `v0.1.0` and pushes under
   TJ's standing go; this slice does none of that.
 
 ## 4. The Negative Space (Constraints)
