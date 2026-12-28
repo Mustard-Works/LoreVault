@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/02-qa.md - qa PASS: check rc=3 pre-release as specified; rc=0 on a scratch copy with only the release applied, README unchanged
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

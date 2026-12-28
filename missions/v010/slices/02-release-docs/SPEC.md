@@ -2,7 +2,7 @@
 id: OPR.99.0.1.2
 slice: 02-release-docs
 mission: v010
-status: active
+status: done
 stage: wip
 verified: "2026-12-28 against scaffold (hyper_scope slice create)"
 created: "2026-12-28"
@@ -10,7 +10,7 @@ intent: "Write README.md, docs/ROADMAP.md and CHANGELOG.md to the HACF README st
 depends_on: [OPR.99.0.1.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: release_docs
 parent: null
 hacf_touches: [README.md, docs/ROADMAP.md, CHANGELOG.md]
