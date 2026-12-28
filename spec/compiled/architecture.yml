@@ -124,7 +124,7 @@ nodes:
     summary: patched description, inputs
 - id: vault_compiler
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_compiler.py
   - SOURCES.yml
@@ -151,7 +151,9 @@ nodes:
     and no temp file. tests/test_compiler.py covers the exact signature, SchemaError
     cases 6, 7 and 10, symlinks, dotfiles, BOM, NFC/NFD ordering, insert order, empty
     and partial vaults, missing paths, dangling references, the table, column and
-    index layout, row encoding, determinism and atomic replacement.
+    index layout, row encoding, determinism, atomic replacement, and US8/US9 determinism
+    and exact-row tests on tests/fixtures/sample_vault/, a team-invented vault (6
+    entities, 3 events) that SOURCES.yml lists as own.
   inputs:
   - data_type: vault directory of entities/ and events/ YAML record files
     external: vault_files
@@ -169,7 +171,6 @@ nodes:
   provenance:
     last_slice: OPR.99.0.1.5
   review:
-    reviewed_at: '2026-12-28T16:13:10+00:00'
-    reviewed_by: audit:OPR.99.0.1.4
-    summary: patched description, inputs, outputs, edges.depends_on, edges.implements,
-      edges.member_of
+    reviewed_at: '2026-12-28T16:18:16+00:00'
+    reviewed_by: audit:OPR.99.0.1.5
+    summary: patched description

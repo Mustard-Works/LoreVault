@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/05-qa.md - qa PASS: job=audit-05-targeted rc=0: 6 new US8/US9 sample_vault tests pass; job=audit-05-full rc=0, 155 passed; hyper_data validate 0, verdict own
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
