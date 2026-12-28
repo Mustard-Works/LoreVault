@@ -1,6 +1,200 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 0
+  ADR: 5
   STORY: 0
   CANON: 0
-nodes: []
+nodes:
+- id: ADR-0001
+  type: decision
+  title: Build backend is flit_core, not setuptools (vendored LGPLv3)
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0001-build-backend-is-flit-core-not-setuptools-vendored-lgplv3.md
+  content_sha256: b6ab351ff69cc2ec35c17c6d8a8cd6379f3494ad77e140fba7a6b06c887d92bc
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - package_scaffold
+    files:
+    - pyproject.toml
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-28T08:49:52+00:00'
+    source: OPR.99.0.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-28T08:49:52+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.1
+- id: ADR-0002
+  type: decision
+  title: uv.lock is scoped to Linux and macOS
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0002-uv-lock-is-scoped-to-linux-and-macos.md
+  content_sha256: 5f6f53eb064ced467a1ab742b37f1f75292b4231a48ac6c40bd2c435ea8e66b7
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - package_scaffold
+    files:
+    - pyproject.toml
+    - uv.lock
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-28T08:49:54+00:00'
+    source: OPR.99.0.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-28T08:49:54+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.1
+- id: ADR-0003
+  type: decision
+  title: Compiler checks shape, never meaning; no foreign keys
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0003-compiler-checks-shape-never-meaning-no-foreign-keys.md
+  content_sha256: fa5827ec7421be5cb9327587c130694bc44ec0e3122ce1dfd0412f0511df5c3e
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_schema
+    - vault_compiler
+    files:
+    - src/lorevault/schema.py
+    - src/lorevault/compiler.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-28T08:49:56+00:00'
+    source: OPR.99.0.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-28T08:49:56+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.1
+- id: ADR-0004
+  type: decision
+  title: 'Strict vault file discovery: dotfiles skipped, other non-yaml entries fail'
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0004-strict-vault-file-discovery-dotfiles-skipped-other-non-yaml.md
+  content_sha256: d202189d8bbccaef248ec69e3f9917fac61a21a66a434ec581e1c6d3bb0bdc3c
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_compiler
+    files:
+    - src/lorevault/compiler.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-28T08:49:57+00:00'
+    source: OPR.99.0.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-28T08:49:57+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.1
+- id: ADR-0005
+  type: decision
+  title: 'Record id grammar: open prefix, ASCII rest without path or control characters'
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0005-record-id-grammar-open-prefix-ascii-rest-without-path-or-con.md
+  content_sha256: 445b0ccbecfd5d1cb4b4d907dd0c615aa6295b2565eb8c3b23a17b5b071e9663
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_schema
+    files:
+    - src/lorevault/schema.py
+    - docs/schema.md
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-28T08:49:58+00:00'
+    source: OPR.99.0.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-28T08:49:58+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.1
