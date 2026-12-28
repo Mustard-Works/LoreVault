@@ -14,7 +14,7 @@
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
 | OPR.99.0.1.1 | 01-scaffold | audited |  | 2026-12-28T14:00:30+00:00 audited |
-| OPR.99.0.1.2 | 02-release-docs | compiled | OPR.99.0.1.1 | 2026-12-28T08:47:47+00:00 compiled |
+| OPR.99.0.1.2 | 02-release-docs | executed | OPR.99.0.1.1 | 2026-12-28T14:02:42+00:00 executed |
 | OPR.99.0.1.3 | 03-schema | compiled | OPR.99.0.1.1 | 2026-12-28T08:49:21+00:00 compiled |
 | OPR.99.0.1.4 | 04-compiler | compiled | OPR.99.0.1.3 | 2026-12-28T08:49:21+00:00 compiled |
 | OPR.99.0.1.5 | 05-fixture-vault | compiled | OPR.99.0.1.4 | 2026-12-28T08:49:21+00:00 compiled |

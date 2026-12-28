@@ -29,7 +29,6 @@ nodes:
   - pyproject.toml
   - uv.lock
   - .gitignore
-  - README.md
   - tests/test_package.py
   description: >-
     Packaging and repository scaffold: MIT LICENSE, pyproject.toml on flit_core (PEP
@@ -58,3 +57,21 @@ nodes:
     reviewed_at: '2026-12-28T14:00:12+00:00'
     reviewed_by: audit:OPR.99.0.1.1
     summary: patched description, inputs
+- id: release_docs
+  dimension: Module
+  status: dirty
+  files:
+  - README.md
+  - docs/ROADMAP.md
+  - CHANGELOG.md
+  description: >-
+    Release documents: README.md to the HACF README standard, docs/ROADMAP.md and
+    CHANGELOG.md, in their pre-release form.
+  inputs: []
+  outputs: []
+  edges:
+    depends_on: []
+    implements: []
+    member_of: []
+  provenance:
+    last_slice: OPR.99.0.1.2

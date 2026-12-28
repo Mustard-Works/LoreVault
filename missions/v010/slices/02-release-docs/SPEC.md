@@ -10,7 +10,7 @@ intent: "Write README.md, docs/ROADMAP.md and CHANGELOG.md to the HACF README st
 depends_on: [OPR.99.0.1.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: release_docs
 parent: null
 hacf_touches: [README.md, docs/ROADMAP.md, CHANGELOG.md]
@@ -47,30 +47,30 @@ v0.1.0 while docs/ROADMAP.md lists it as Planned").
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: Copy `.agents/schemas/project-templates/README.md` to `README.md` and fill it per
+- [x] Task 1: Copy `.agents/schemas/project-templates/README.md` to `README.md` and fill it per
   mission §5.7: name `LoreVault`, tagline, badge slug `Mustard-Works/LoreVault`, the icon and
   banner `<img>` lines left inside their HTML comments at `assets/brand/icon-256.webp` and
   `assets/brand/banner-1280x720.webp`.
-- [ ] Task 2: Pitch block: an intro with no version ending in a colon, then one bullet ending
+- [x] Task 2: Pitch block: an intro with no version ending in a colon, then one bullet ending
   `(v0.1.0).` (the schema and deterministic SQLite compiler).
-- [ ] Task 3: Features: `### Schema and SQLite compiler (v0.1.0)` describing the YAML record
+- [x] Task 3: Features: `### Schema and SQLite compiler (v0.1.0)` describing the YAML record
   format (link `docs/schema.md`), `compile_vault`, determinism and the atomic rebuild.
-- [ ] Task 4: Get Started: Python 3.11+, `pip install -e ".[dev]"`, and a 5-line example:
+- [x] Task 4: Get Started: Python 3.11+, `pip install -e ".[dev]"`, and a 5-line example:
   `from pathlib import Path`, `from lorevault import compile_vault`,
   `conn = compile_vault(Path("tests/fixtures/sample_vault"), Path("lorevault.db"))`, a
   `SELECT id, name FROM entities` loop. No faction name, no home path.
-- [ ] Task 5: Replace the template's architecture/directory sections with LoreVault's (the v0.1.0
+- [x] Task 5: Replace the template's architecture/directory sections with LoreVault's (the v0.1.0
   tree from mission §3), drop the HACF slash-command table and the TUTORIAL pointer, keep one
   Development line saying the project is built with HACF as its toolchain. Keep the template's
   required section order.
-- [ ] Task 6: Roadmap: Built `v0.1.0`; Planned v0.2.0 Epistemic Query Engine & Leakage Firewall,
+- [x] Task 6: Roadmap: Built `v0.1.0`; Planned v0.2.0 Epistemic Query Engine & Leakage Firewall,
   v0.3.0 Deterministic Consistency Checks & Quarantine, v0.4.0 Alias Resolution, Git Ops & Lore
   Keeper Skill, v0.5.0 One-Way Foundry VTT Exporter, v1.0.0 Unified CLI, Tablehand Integration &
   Release (the Master Handoff titles, verbatim). References: one line saying none are cited.
   License: MIT, holder as in `LICENSE`.
-- [ ] Task 7: `docs/ROADMAP.md` from the template: `# Roadmap`, `## Built` (empty for now),
+- [x] Task 7: `docs/ROADMAP.md` from the template: `# Roadmap`, `## Built` (empty for now),
   `## Planned` with `- v0.1.0: Package Scaffold, Schema & SQLite Compiler` and the five later lines.
-- [ ] Task 8: `CHANGELOG.md` with a Keep-a-Changelog header and an `## [Unreleased]` section
+- [x] Task 8: `CHANGELOG.md` with a Keep-a-Changelog header and an `## [Unreleased]` section
   listing the v0.1.0 additions; slice 06 dates it and adds `### Data licence`.
 - [ ] Task 9: Run `hyper_readme.py check`; fix until it exits 0.
 
@@ -86,8 +86,8 @@ v0.1.0 while docs/ROADMAP.md lists it as Planned").
 ## Proof contract
 
 - [ ] `python3 .agents/scripts/hyper_readme.py check` exits 0 (output pasted in the proof).
-- [ ] `grep -n 'assets/brand' README.md` shows both image lines inside `<!-- ... -->`.
-- [ ] `grep -c -i -e FACTION_PLACEHOLDER -e zhentarim README.md docs/ROADMAP.md CHANGELOG.md` is 0 for each file.
+- [x] `grep -n 'assets/brand' README.md` shows both image lines inside `<!-- ... -->`.
+- [x] `grep -c -i -e FACTION_PLACEHOLDER -e zhentarim README.md docs/ROADMAP.md CHANGELOG.md` is 0 for each file.
 
 ## Source material
 
