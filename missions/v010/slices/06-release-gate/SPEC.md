@@ -2,7 +2,7 @@
 id: OPR.99.0.1.6
 slice: 06-release-gate
 mission: v010
-status: active
+status: done
 stage: wip
 verified: "2026-12-28 against scaffold (hyper_scope slice create)"
 created: "2026-12-28"
@@ -10,7 +10,7 @@ intent: "Apply TJ's faction-name answer (the Ashen Hand), flip the docs to relea
 depends_on: [OPR.99.0.1.2, OPR.99.0.1.5]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: release_docs
 parent: null
 hacf_touches: [CHANGELOG.md, docs/ROADMAP.md, README.md, docs/Living_Master_Plan.md, docs/schema.md, tests/fixtures/sample_vault/entities/rival_faction.yaml, tests/fixtures/sample_vault/events/duke_poisoned.yaml]

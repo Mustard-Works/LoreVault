@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/06-qa.md - qa PASS: Release gate items 1-7 re-run on 9d4936c: all pass, pytest 155 passed via lease
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
