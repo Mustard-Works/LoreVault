@@ -358,9 +358,12 @@ one `json.dumps(list(row))` line per row. Byte-identical `.db` files are not req
 3. `hyper_scans.py licences` exits 0, and slice 01's proof holds every record.
 4. `hyper_scans.py secrets` and `home-paths` over `<base>..HEAD` exit 0, and a run-time scan of
    the range's added lines for `$(hostname)` and `$(id -un)` finds nothing (never written down).
+   The one allowed form is the literal `github.com/<handle>/` link, removed before that scan
+   (R26); every other username or hostname hit fails the gate.
 5. `hyper_data.py validate` exits 0.
 6. `hyper_readme.py check --release v0.1.0` exits 0.
-7. `git grep -n FACTION_PLACEHOLDER` finds nothing (TJ's name answer applied).
+7. `git grep -n FACTION_PLACEHOLDER` finds nothing (TJ's name answer applied). Run scoped to
+   product files (slice 06 Task 5); the planning prose names the token by design.
 
 ### 5.9 Fixture vault (`tests/fixtures/sample_vault/`)
 - Team-invented **input**, hand-written by the seat (lead's ruling on F-16). Not a generated
@@ -414,6 +417,9 @@ one `json.dumps(list(row))` line per row. Byte-identical `.db` files are not req
 | R22 | RT §5.2 | Test files join their atomic nodes' `files:`. |
 | R23 | Audit, slice 02 (replan) | Pre-release `hyper_readme.py check` exits 3 by design (no dated CHANGELOG version); slice 02's oracle asserts exit 3 with `CHANGELOG.md has no released version`, and its proof adds exit 0 on a scratch copy with the release applied. The exit-0 gate stays in slice 06 (`check --release v0.1.0`). |
 | R24 | Audit, slice 03 (replan) | `load_record` takes `str` (slice 03), so §5.4.4 case 6's undecodable bytes can only be caught where the compiler reads the file. Slice 04 owns that test: invalid UTF-8 in a `*.yaml` file raises `SchemaError` with the vault-relative path and leaves no partial DB. Nothing else in slice 04 changes. |
+| R25 | TJ's answers (replan of slice 06) | Q1-Q3 = A, the options slices 03-05 were built on: no change to them. Z = **B**: the fixture faction is the invented **the Ashen Hand** (`name: Ashen Hand`; prose says "the Ashen Hand"). The id `faction:rival_faction` and every test stay: tests read the name from the compiled row. **Deviation from `docs/handoff/v0.2.0.md` acceptance 1**, which reads "the `suspected` Zhentarim projection": in this project that gate means the `suspected` projection naming the Ashen Hand. The handoff is not edited; the CHANGELOG records the deviation, and v0.2.0's mission must carry it. |
+| R26 | TJ's answer, privacy-scan handle (replan of slice 06) | Gate item 4 accepts the literal `github.com/<handle>/` link form already committed (CLAUDE.md, this SPEC, the archived draft, HACF's upstream links). The run-time scan removes exactly that form from the added lines before it greps for hostname and username; any other hit fails. No history rewrite. This is not a push go: the push still waits on the whole gate. |
+| R27 | TJ's answers, Q1/Q2 follow-ups (replan of slice 06) | Slice 06 adds three "Later" lines to `docs/Living_Master_Plan.md` Known Constraints (calendar-library follow-up, timed conditions, status values add-only) and one sentence to `docs/schema.md` Forward compatibility: enum values are add-only too. No schema or code change in v0.1.0. |
 
 ## 6. Negative Constraints
 - **DO NOT** add a runtime dependency beyond the stdlib and `pyyaml>=6.0`, or a dev dependency
@@ -431,7 +437,7 @@ one `json.dumps(list(row))` line per row. Byte-identical `.db` files are not req
 - **DO NOT** commit `lorevault.db*`, a venv, or any absolute/home path, hostname, username or
   machine-specific setting (the lease command included).
 - **DO NOT** generate or commit icon/banner art, or uncomment the README image lines.
-- **DO NOT** choose the faction name: keep `FACTION_PLACEHOLDER` until TJ answers.
+- **DO NOT** choose the faction name: TJ answered Z = B, the invented "the Ashen Hand" (R25).
 - **DO NOT** merge to `main`, tag or push: the lead does that after TJ's answers and §5.8.
 - **DO NOT** add a CLI entry point (v1.0.0).
 
