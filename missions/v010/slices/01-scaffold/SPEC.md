@@ -10,7 +10,7 @@ intent: "Create the installable lorevault package skeleton (MIT LICENSE, pyproje
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: package_scaffold
 parent: lorevault
 hacf_touches: [LICENSE, pyproject.toml, uv.lock, ".gitignore", README.md, src/lorevault/__init__.py, tests/test_package.py]
@@ -54,32 +54,32 @@ and report for replan.
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: Write `LICENSE`: the standard MIT text, `Copyright (c) 2026 Thomas J. L. Mustard Ph.D.`
-- [ ] Task 2: Write `pyproject.toml` from `.agents/schemas/project-templates/pyproject.toml` (keep
+- [x] Task 1: Write `LICENSE`: the standard MIT text, `Copyright (c) 2026 Thomas J. L. Mustard Ph.D.`
+- [x] Task 2: Write `pyproject.toml` from `.agents/schemas/project-templates/pyproject.toml` (keep
   the ruff sections, `known-first-party = ["lorevault"]`) with mission §5.6's `[build-system]`
   (`flit_core>=3.12,<5`, `flit_core.buildapi`), `[project]` (MIT SPDX `license`,
   `license-files = ["LICENSE"]`, `readme = "README.md"`, `pyyaml>=6.0`, extra `dev = ["pytest>=8.0"]`)
   and `[tool.uv] environments` for linux and darwin. A one-line placeholder `README.md`
   (`# LoreVault`) is created if flit needs the readme file to build; slice 02 replaces it.
-- [ ] Task 3: Write `src/lorevault/__init__.py` with a module docstring and `__version__ = "0.1.0"`
+- [x] Task 3: Write `src/lorevault/__init__.py` with a module docstring and `__version__ = "0.1.0"`
   only (slice 04 adds the exports). flit reads the version from `[project]`, so `__init__` holds
   no dynamic lookup.
-- [ ] Task 4: Append the US3 patterns to `.gitignore` below the HACF block.
-- [ ] Task 5: `uv lock` (installs nothing). For each package in `uv.lock`, at its exact version,
+- [x] Task 4: Append the US3 patterns to `.gitignore` below the HACF block.
+- [x] Task 5: `uv lock` (installs nothing). For each package in `uv.lock`, at its exact version,
   read only `https://pypi.org/pypi/<name>/<version>/json` licence fields (or the wheel's PEP 658
   `.metadata`). Read `flit_core`'s licence and its vendored `*.dist-info` licence lines the same
   way (wheel file index plus licence files only). Record uv (the host tool) with the reason "host
   environment and lock tool, not a dependency". Write the records into this slice's proof.
   Anything outside the narrow list: stop, report to the lead (TJ's call).
-- [ ] Task 6: `uv sync --extra dev`, then `python3 .agents/scripts/hyper_scans.py licences`
+- [x] Task 6: `uv sync --extra dev`, then `python3 .agents/scripts/hyper_scans.py licences`
   against `.venv`; expect exit 0.
-- [ ] Task 7: Write `tests/test_package.py`: version equality (`importlib.metadata`), and the `ast`
+- [x] Task 7: Write `tests/test_package.py`: version equality (`importlib.metadata`), and the `ast`
   3.11 guard over `src/lorevault/**/*.py` (found relative to the test file, not a home path).
-- [ ] Task 8: Build a wheel (`uv build --wheel` or `pip wheel --no-deps`, into a temp dir) and
+- [x] Task 8: Build a wheel (`uv build --wheel` or `pip wheel --no-deps`, into a temp dir) and
   confirm its METADATA has `License-Expression: MIT`, `License-File: LICENSE`, `Requires-Dist:
   pyyaml>=6.0` and `Requires-Python: >=3.11`. If flit rejects the fields or misses the src layout,
   stop and report (replan); do not switch backends.
-- [ ] Task 9: In a fresh venv (temp dir), `pip install -e ".[dev]"` and run `tests/test_package.py`
+- [x] Task 9: In a fresh venv (temp dir), `pip install -e ".[dev]"` and run `tests/test_package.py`
   through the host's heavy-job queue (lease; command in the run record/brief; exit 75 = busy, retry).
 
 ## 4. The Negative Space (Constraints)

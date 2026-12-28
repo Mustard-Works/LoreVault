@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-licences.md - guard PASS: all 7 locked packages plus flit_core, vendored tomli and uv are on the narrow licence list, read before uv sync
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

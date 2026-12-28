@@ -6,3 +6,13 @@
 /.openrig/
 .agents/**/__pycache__/
 # END HACF MANAGED BLOCK: gitignore
+
+# LoreVault build outputs and caches
+lorevault.db*
+*.db.tmp-*
+dist/
+build/
+__pycache__/
+.venv/
+*.egg-info/
+.pytest_cache/
