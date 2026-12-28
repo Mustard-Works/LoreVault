@@ -11,3 +11,11 @@ entries:
     'on': '2026-12-28'
     how: the installer's own output; the file is empty
   allow_overlap: true
+- glob: tests/fixtures/sample_vault/**
+  verdict: own
+  provenance: Team-invented sample campaign for LoreVault's tests; no third-party setting text.
+  checked:
+    by: build-execute@lorevault-hacf
+    'on': '2026-12-28'
+    how: hand-written by the team for this project; no source material was copied
+  allow_overlap: true

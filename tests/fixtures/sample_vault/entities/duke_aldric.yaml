@@ -1,0 +1,6 @@
+id: npc:duke_aldric
+type: npc
+name: Duke Aldric of Marrow
+created_session: 1
+status: deceased
+tags: [noble, ruler]

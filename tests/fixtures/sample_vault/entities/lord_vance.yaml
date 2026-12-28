@@ -1,0 +1,6 @@
+id: npc:lord_vance
+type: npc
+name: Lord Vance
+created_session: 2
+aliases: [The Pale Chamberlain]
+tags: [noble, schemer]

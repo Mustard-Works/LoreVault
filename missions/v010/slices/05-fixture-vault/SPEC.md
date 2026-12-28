@@ -10,7 +10,7 @@ intent: "Hand-write the team-invented sample_vault, register it in SOURCES.yml a
 depends_on: [OPR.99.0.1.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_compiler
 parent: lorevault
 hacf_touches: ["tests/fixtures/sample_vault/**", SOURCES.yml, tests/test_compiler.py]
@@ -62,25 +62,25 @@ US8, US9, US12
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: Entities, one file each: `duke_aldric.yaml` (`npc:duke_aldric`, `deceased`),
+- [x] Task 1: Entities, one file each: `duke_aldric.yaml` (`npc:duke_aldric`, `deceased`),
   `lord_vance.yaml` (`npc:lord_vance`, an alias), `rival_faction.yaml`
   (`faction:rival_faction`, `name: FACTION_PLACEHOLDER`), one `item:` (e.g. `item:silver_chalice`),
   one `location:` (e.g. `location:castle_marrow`), and one `pc:`. All names invented by the team;
   none from a published setting.
-- [ ] Task 2: Events: `duke_poisoned.yaml` (`evt:duke_poisoned`, `kind: event`, `world_time` with
+- [x] Task 2: Events: `duke_poisoned.yaml` (`evt:duke_poisoned`, `kind: event`, `world_time` with
   `calendar` and integer `start`, incidences for the duke, Lord Vance, the faction and the chalice,
   three observations: `dm` session 10 naming Lord Vance; `party` `known_from_session: 12`,
   `certainty: suspected`, projection "The party suspects FACTION_PLACEHOLDER poisoned the duke.";
   `party` `known_from_session: 14`, `certainty: certain`, naming Lord Vance). One more `canonical`
   event and one `status: quarantined` event (e.g. a `rumor`).
-- [ ] Task 3: `sessions/.gitkeep` (ignored by the compiler; it matches the Master Handoff tree).
-- [ ] Task 4: Add the `SOURCES.yml` entry from mission §5.9 (`glob`, `verdict: own`, `provenance`,
+- [x] Task 3: `sessions/.gitkeep` (ignored by the compiler; it matches the Master Handoff tree).
+- [x] Task 4: Add the `SOURCES.yml` entry from mission §5.9 (`glob`, `verdict: own`, `provenance`,
   `checked{by, on, how}`), with `allow_overlap` only if `hyper_data.py validate` asks for it. Run
   `validate` and `verdict` (Mini-requirement 3).
-- [ ] Task 5: In `tests/test_compiler.py`: the US8 two-compile and reverse-order tests; the US9
+- [x] Task 5: In `tests/test_compiler.py`: the US8 two-compile and reverse-order tests; the US9
   row assertions. The faction's name is read from the compiled `entities` row of
   `faction:rival_faction`, never hard-coded; the session-12 projection must contain it.
-- [ ] Task 6: Run the whole `tests/` tree through the host's heavy-job queue (lease).
+- [x] Task 6: Run the whole `tests/` tree through the host's heavy-job queue (lease).
 
 ## 4. The Negative Space (Constraints)
 

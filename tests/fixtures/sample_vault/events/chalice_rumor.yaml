@@ -1,0 +1,7 @@
+id: evt:chalice_rumor
+kind: rumor
+summary: A tavern rumor says the Silver Chalice was cursed long ago.
+session_recorded: 11
+status: quarantined
+incidences:
+  - {entity: item:silver_chalice, role: subject}

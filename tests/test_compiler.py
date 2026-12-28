@@ -505,3 +505,101 @@ def test_us10_new_db_in_fresh_directory(vault, db):
     assert not db.exists()
     compile_vault(vault, db).close()
     assert leftovers(db) == []
+
+
+# --- the sample vault (US8, US9) ---------------------------------------------------------
+
+SAMPLE_VAULT = Path(__file__).parent / "fixtures" / "sample_vault"
+
+
+def test_us8_sample_vault_two_compiles_match(tmp_path):
+    first = tmp_path / "one"
+    second = tmp_path / "two"
+    first.mkdir()
+    second.mkdir()
+    assert compiled(SAMPLE_VAULT, first / "a.db") == compiled(SAMPLE_VAULT, second / "b.db")
+
+
+def test_us8_sample_vault_reverse_write_order_matches(tmp_path, db):
+    copy = tmp_path / "reversed"
+    for source in sorted(SAMPLE_VAULT.rglob("*"), reverse=True):
+        if source.is_file():
+            target = copy / source.relative_to(SAMPLE_VAULT)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source.read_bytes())
+    assert compiled(copy, db) == compiled(SAMPLE_VAULT, tmp_path / "ref.db")
+
+
+@pytest.fixture
+def sample(db):
+    """An open connection to the compiled sample vault."""
+    conn = compile_vault(SAMPLE_VAULT, db)
+    yield conn
+    conn.close()
+
+
+def test_us9_entity_rows(sample):
+    status = dict(sample.execute("SELECT id, status FROM entities"))
+    assert status["npc:lord_vance"] == "active"  # no `status` key in its file
+    assert status["npc:duke_aldric"] == "deceased"
+    assert sample.execute(
+        "SELECT aliases_json FROM entities WHERE id = 'npc:lord_vance'"
+    ).fetchone() == ('["The Pale Chamberlain"]',)
+    assert {r[0] for r in sample.execute("SELECT type FROM entities")} == {
+        "npc",
+        "faction",
+        "item",
+        "location",
+        "pc",
+    }
+
+
+def test_us9_poisoning_event_row_and_incidences(sample):
+    assert sample.execute("SELECT * FROM hyperedges WHERE id = 'evt:duke_poisoned'").fetchone() == (
+        "evt:duke_poisoned",
+        "event",
+        "Duke Aldric is poisoned at the harvest feast in Castle Marrow.",
+        "Marrow Reckoning",
+        412,
+        None,
+        10,
+        "canonical",
+        None,
+        None,
+    )
+    assert sample.execute(
+        "SELECT entity_id, role FROM incidences WHERE edge_id = 'evt:duke_poisoned' ORDER BY rowid"
+    ).fetchall() == [
+        ("npc:duke_aldric", "victim"),
+        ("npc:lord_vance", "poisoner"),
+        ("faction:rival_faction", "patron"),
+        ("item:silver_chalice", "instrument"),
+    ]
+
+
+def test_us9_poisoning_observations_by_session(sample):
+    # The faction's name is read from its compiled row, never written into the test.
+    faction = sample.execute("SELECT name FROM entities WHERE id = 'faction:rival_faction'")
+    faction_name = faction.fetchone()[0]
+    rows = sample.execute(
+        "SELECT observer, known_from_session, certainty, projection FROM observations"
+        " WHERE edge_id = 'evt:duke_poisoned' ORDER BY id"
+    ).fetchall()
+    assert [r[:3] for r in rows] == [
+        ("dm", 10, "certain"),
+        ("party", 12, "suspected"),
+        ("party", 14, "certain"),
+    ]
+    dm, session12, session14 = (r[3] for r in rows)
+    assert "Lord Vance" in dm
+    assert faction_name in session12 and "Vance" not in session12
+    assert "Lord Vance" in session14
+
+
+def test_us9_quarantined_event(sample):
+    rows = sample.execute("SELECT id, status FROM hyperedges WHERE status = 'quarantined'")
+    assert rows.fetchall() == [("evt:chalice_rumor", "quarantined")]
+    assert {r[0] for r in sample.execute("SELECT status FROM hyperedges")} == {
+        "canonical",
+        "quarantined",
+    }

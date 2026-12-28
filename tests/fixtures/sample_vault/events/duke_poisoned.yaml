@@ -1,0 +1,25 @@
+id: evt:duke_poisoned
+kind: event
+summary: Duke Aldric is poisoned at the harvest feast in Castle Marrow.
+session_recorded: 10
+world_time:
+  calendar: Marrow Reckoning
+  start: 412
+incidences:
+  - {entity: npc:duke_aldric, role: victim}
+  - {entity: npc:lord_vance, role: poisoner}
+  - {entity: faction:rival_faction, role: patron}
+  - {entity: item:silver_chalice, role: instrument}
+observations:
+  - observer: dm
+    known_from_session: 10
+    certainty: certain
+    projection: Lord Vance dosed the Silver Chalice and answers to the rival faction.
+  - observer: party
+    known_from_session: 12
+    certainty: suspected
+    projection: The party suspects FACTION_PLACEHOLDER poisoned the duke.
+  - observer: party
+    known_from_session: 14
+    certainty: certain
+    projection: The party learns that Lord Vance poisoned the duke.

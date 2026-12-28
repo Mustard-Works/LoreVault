@@ -1,0 +1,13 @@
+id: evt:harvest_feast
+kind: event
+summary: The harvest feast is held in the great hall of Castle Marrow.
+session_recorded: 9
+world_time:
+  calendar: Marrow Reckoning
+  start: 412
+incidences:
+  - {entity: location:castle_marrow, role: venue}
+  - {entity: npc:duke_aldric, role: host}
+  - {entity: pc:wren_ashgrove, role: guest}
+observations:
+  - {observer: party, known_from_session: 9, certainty: certain, projection: The party attends the feast.}
