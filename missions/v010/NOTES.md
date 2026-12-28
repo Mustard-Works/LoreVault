@@ -21,5 +21,5 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 
 ## Lore capture
 
-- replans: <filled by the lead at mission close>
+- replans: 4 - dc1e344 (slice 02 oracle to the pre-release exit, R23); 4a5bbc0 (slice 04 owns the undecodable-bytes test, R24); 371ad90 (slice 06 placeholder grep scoped to product files); f9e6762 (slice 06 folds TJ's answers: faction renamed to the Ashen Hand, privacy scan allows the accepted handle form, R25-R27)
 - stories: <STORY ids proposed by the scribe, or none>
