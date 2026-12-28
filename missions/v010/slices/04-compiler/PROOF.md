@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/04-qa.md - qa PASS: job=audit-04-compiler rc=0: 35 compiler tests (cases 6, 7, 10, US6, US7, US10, signature) pass; full suite 149 passed
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

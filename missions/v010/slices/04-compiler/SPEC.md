@@ -2,7 +2,7 @@
 id: OPR.99.0.1.4
 slice: 04-compiler
 mission: v010
-status: active
+status: done
 stage: wip
 verified: "2026-12-28 against scaffold (hyper_scope slice create)"
 created: "2026-12-28"
@@ -10,7 +10,7 @@ intent: "Implement compile_vault: strict file discovery, validation through sche
 depends_on: [OPR.99.0.1.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: vault_compiler
 parent: lorevault
 hacf_touches: [src/lorevault/compiler.py, src/lorevault/__init__.py, tests/test_compiler.py]

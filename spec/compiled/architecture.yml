@@ -2,14 +2,15 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
     The lorevault Python package (src layout): a local-first, Git-backed campaign
-    state engine for tabletop RPGs. At v0.1.0 slice 03 it holds __init__.py (module
-    docstring and __version__ = "0.1.0", no other export) and schema.py, the record
-    schema (see vault_schema).
+    state engine for tabletop RPGs. At v0.1.0 slice 04 it holds __init__.py (module
+    docstring, __version__ = "0.1.0", and exports compile_vault and SchemaError via
+    __all__), schema.py, the record schema (see vault_schema), and compiler.py, the
+    vault compiler that turns a vault directory into a SQLite index (see vault_compiler).
   inputs: []
   outputs: []
   edges:
@@ -19,8 +20,8 @@ nodes:
   provenance:
     last_slice: OPR.99.0.1.4
   review:
-    reviewed_at: '2026-12-28T16:03:20+00:00'
-    reviewed_by: audit:OPR.99.0.1.3
+    reviewed_at: '2026-12-28T16:13:10+00:00'
+    reviewed_by: audit:OPR.99.0.1.4
     summary: patched description
 - id: package_scaffold
   dimension: Module
@@ -123,16 +124,50 @@ nodes:
     summary: patched description, inputs
 - id: vault_compiler
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_compiler.py
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    The vault compiler. src/lorevault/compiler.py (owned by the lorevault glob) gives
+    compile_vault(vault_dir, db_path), which returns an open sqlite3 connection to
+    the new index. It raises FileNotFoundError or NotADirectoryError when the vault
+    or the database's parent directory is missing or not a directory, and SchemaError
+    for any file or record error. It reads only entities/ and events/ (a missing subdirectory
+    is empty). discover() skips names starting with '.', requires every other entry
+    to be a regular file (symlinks followed) named *.yaml in lowercase, and sorts
+    by NFC-normalised name, then by the raw name. Each file is decoded as UTF-8 (a
+    BOM is accepted; bad bytes give SchemaError naming the byte offset), validated
+    through schema.py's load_record and parse_entity/parse_event, and a repeated id
+    within one directory is rejected, naming both files. DDL creates the tables entities,
+    hyperedges, incidences and observations with no cross-table constraints (dangling
+    references compile as written), plus the index idx_obs_lookup on observations(observer,
+    known_from_session). JSON columns use sorted keys, no spaces and non-ASCII kept;
+    provenance_json keeps only the keys the author wrote and is NULL when absent,
+    as are the world_time columns. Rows are written in file sort order, in one transaction,
+    into a temp file beside db_path. Stale -journal/-wal/-shm sidecars are then removed
+    and os.replace swaps the file in, so a failed compile leaves the old index untouched
+    and no temp file. tests/test_compiler.py covers the exact signature, SchemaError
+    cases 6, 7 and 10, symlinks, dotfiles, BOM, NFC/NFD ordering, insert order, empty
+    and partial vaults, missing paths, dangling references, the table, column and
+    index layout, row encoding, determinism and atomic replacement.
+  inputs:
+  - data_type: vault directory of entities/ and events/ YAML record files
+    external: vault_files
+  - data_type: validated EntityRecord and EventRecord objects and SchemaError
+    source_id: vault_schema
+  outputs:
+  - data_type: SQLite index file (entities, hyperedges, incidences, observations tables)
+    external: sqlite_index
   edges:
-    depends_on: []
+    depends_on:
+    - vault_schema
     implements: []
     member_of:
     - lorevault
   provenance:
     last_slice: OPR.99.0.1.4
+  review:
+    reviewed_at: '2026-12-28T16:13:10+00:00'
+    reviewed_by: audit:OPR.99.0.1.4
+    summary: patched description, inputs, outputs, edges.depends_on, edges.implements,
+      edges.member_of
