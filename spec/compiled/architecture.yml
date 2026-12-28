@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: clean
+  status: dirty
   files:
   - src/lorevault/**
   description: >-
@@ -17,7 +17,7 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.99.0.1.3
+    last_slice: OPR.99.0.1.4
   review:
     reviewed_at: '2026-12-28T16:03:20+00:00'
     reviewed_by: audit:OPR.99.0.1.3
@@ -121,3 +121,18 @@ nodes:
     reviewed_at: '2026-12-28T16:03:20+00:00'
     reviewed_by: audit:OPR.99.0.1.3
     summary: patched description, inputs
+- id: vault_compiler
+  dimension: Atomic
+  status: dirty
+  files:
+  - tests/test_compiler.py
+  description: ''
+  inputs: []
+  outputs: []
+  edges:
+    depends_on: []
+    implements: []
+    member_of:
+    - lorevault
+  provenance:
+    last_slice: OPR.99.0.1.4

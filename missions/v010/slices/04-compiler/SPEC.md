@@ -10,7 +10,7 @@ intent: "Implement compile_vault: strict file discovery, validation through sche
 depends_on: [OPR.99.0.1.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_compiler
 parent: lorevault
 hacf_touches: [src/lorevault/compiler.py, src/lorevault/__init__.py, tests/test_compiler.py]
@@ -62,29 +62,29 @@ with the Recommended options:
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: `discover(vault_dir) -> list[tuple[str, Path]]` per subdirectory (`entities`, then
+- [x] Task 1: `discover(vault_dir) -> list[tuple[str, Path]]` per subdirectory (`entities`, then
   `events`): missing subdir is empty; skip names starting with `.`; any other entry that is not a
   regular file named `*.yaml` (lowercase, exact suffix) is `SchemaError` (case 10); sort by
   `(unicodedata.normalize("NFC", name), name)`; vault-relative POSIX paths for messages.
-- [ ] Task 2: Read bytes, decode `utf-8-sig` (a `UnicodeDecodeError` → `SchemaError` whose `.path`
+- [x] Task 2: Read bytes, decode `utf-8-sig` (a `UnicodeDecodeError` → `SchemaError` whose `.path`
   is the vault-relative path; case 6, undecodable bytes), call
   `schema.load_record` and `parse_entity`/`parse_event`. Check duplicate ids per directory (case 7).
-- [ ] Task 3: The §5.5.1 DDL verbatim and the §5.5.2 row encoding (canonical JSON, insert order).
-- [ ] Task 4: File handling per §5.5.4: check `db_path.parent` exists; temp
+- [x] Task 3: The §5.5.1 DDL verbatim and the §5.5.2 row encoding (canonical JSON, insert order).
+- [x] Task 4: File handling per §5.5.4: check `db_path.parent` exists; temp
   `<db_path.name>.tmp-<secrets.token_hex(8)>`; one transaction; close; remove `db_path`'s
   `-journal`/`-wal`/`-shm`; `os.replace`; return `sqlite3.connect(db_path)`. On any exception remove
   the temp file and its `-journal` in `finally`, then re-raise.
-- [ ] Task 5: `lorevault/__init__.py` exports `compile_vault` and `SchemaError` with
+- [x] Task 5: `lorevault/__init__.py` exports `compile_vault` and `SchemaError` with
   `__all__ = ["__version__", "compile_vault", "SchemaError"]`. Signature exactly
   `def compile_vault(vault_dir: Path, db_path: Path) -> sqlite3.Connection`.
-- [ ] Task 6: `tests/test_compiler.py` (vaults built in `tmp_path`): `dump_tables()` helper
+- [x] Task 6: `tests/test_compiler.py` (vaults built in `tmp_path`): `dump_tables()` helper
   (§5.5.3); tests for case 6 (undecodable bytes, e.g. `b"id: \xff\xfe\n"`), case 7 and every
   case-10 variant and the dotfile skips; BOM; NFC/NFD names
   (`café.yaml` written both ways in two vaults give the same order); US6; US7 (`PRAGMA table_info`
   per table and the `sqlite_master` inventory); US10 failure and success paths, including a
   planted stale `lorevault.db-journal` that is gone after success; an empty vault and a vault with
   no `events/` both compile to empty tables. Every test closes the connections it opens.
-- [ ] Task 7: Run the whole `tests/` tree through the host's heavy-job queue (lease).
+- [x] Task 7: Run the whole `tests/` tree through the host's heavy-job queue (lease).
 
 ## 4. The Negative Space (Constraints)
 

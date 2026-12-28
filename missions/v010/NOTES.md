@@ -15,6 +15,7 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 - 2026-12-28 [field-note] (agent:hyper-execute, slice OPR.99.0.1.1) Ledger did not exist at slice 01; ran hyper_ledger init, then ensure-node for System node lorevault (src/lorevault/**) so package_scaffold could be member_of it; ensure-node skipped src/lorevault/__init__.py as owned by lorevault. Lease run: first pytest attempt exit 75 (host busy), retry job=check rc=0. anchors: none
 - 2026-12-28 [field-note] (agent:hyper-execute, slice OPR.99.0.1.2) hyper_readme.py check exits 3 (unknown: CHANGELOG has no released version) in the pre-release shape; the slice premise of exit 0 cannot hold until slice 06 dates 0.1.0. A scratch copy with a dated heading and v0.1.0 moved to Built passes (exit 0), so the slice-06 flip is clean. anchors: none
 - 2026-12-28 [field-note] (agent:hyper-execute, slice OPR.99.0.1.3) PyYAML builds the Reader (and raises ReaderError on unprintable characters) inside the loader constructor, so StrictLoader(text) must sit inside the try that wraps YAMLError; SchemaError subclasses ValueError, so a broad ValueError handler would re-wrap it. anchors: none
+- 2026-12-28 [field-note] (agent:hyper-execute, slice OPR.99.0.1.4) ensure-node vault_compiler left depends_on empty (the slice frontmatter depends_on names a slice id, not node vault_schema); no ruff in .venv or on PATH, so the pre-commit lint is skipped and format was kept by hand. anchors: none
 
 ## Lore capture
 
