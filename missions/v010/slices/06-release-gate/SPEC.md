@@ -51,8 +51,10 @@ not arrived, stop at Task 1 and report blocked.
    the host's Python only (3.11 untested until v1.0.0); `docs/ROADMAP.md` lists v0.1.0 under Built.
 2. US12: `hyper_scans.py secrets --range <base>..HEAD` and `hyper_scans.py home-paths --range
    <base>..HEAD` exit 0; a run-time scan of the range's added lines for this machine's hostname and
-   username finds nothing; `hyper_data.py validate` exits 0; `git grep -n FACTION_PLACEHOLDER` finds
-   nothing.
+   username finds nothing; `hyper_data.py validate` exits 0; the product-scoped
+   `git grep -n FACTION_PLACEHOLDER -- . ':(exclude)missions/' ':(exclude)spec/' ':(exclude)lore/' ':(exclude)docs/handoff/'` finds nothing (exit 1). The pathspecs leave out the
+   planning prose (`missions/`, `spec/`, `lore/`) that names the token by design, and TJ's
+   read-only `docs/handoff/`.
 3. US13: `pytest` over the whole `tests/` tree exits 0 through the host's heavy-job queue (lease),
    `pip install -e ".[dev]"` exits 0 in a fresh venv, and `hyper_scans.py licences` exits 0.
 
@@ -70,7 +72,9 @@ not arrived, stop at Task 1 and report blocked.
 - [ ] Task 5: Run gate items 1-7 of mission §5.8 on the release commit and paste each command, exit
   code and the commit sha into the proof. The hostname/username scan is run as
   `git diff <base>..HEAD --unified=0 | grep '^+' | grep -n -i -F -e "$(hostname)" -e "$(id -un)"`
-  (expect no output); its terms are never written to a file or the proof.
+  (expect no output); its terms are never written to a file or the proof. Gate item 7 (the
+  token grep) is run as the product-scoped `git grep -n FACTION_PLACEHOLDER -- . ':(exclude)missions/' ':(exclude)spec/' ':(exclude)lore/' ':(exclude)docs/handoff/'`
+  (expect no output, exit 1), not the unscoped form §5.8 shows, which matches the planning prose.
 - [ ] Task 6: Hand the gate result to the lead. The lead merges, tags `v0.1.0` and pushes under
   TJ's standing go; this slice does none of that.
 
@@ -86,7 +90,7 @@ not arrived, stop at Task 1 and report blocked.
 
 - [ ] Gate items 1-7 each recorded with command, exit code 0 and the release commit sha.
 - [ ] `hyper_readme.py check --release v0.1.0` exits 0.
-- [ ] `git grep -n FACTION_PLACEHOLDER` prints nothing and exits 1.
+- [ ] `git grep -n FACTION_PLACEHOLDER -- . ':(exclude)missions/' ':(exclude)spec/' ':(exclude)lore/' ':(exclude)docs/handoff/'` prints nothing and exits 1.
 - [ ] `pytest` over `tests/` exits 0 via the lease on the release commit.
 
 ## Source material
