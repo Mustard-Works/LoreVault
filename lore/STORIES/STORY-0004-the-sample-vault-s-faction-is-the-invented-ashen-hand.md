@@ -1,0 +1,3 @@
+As a DM, I want the v0.1.0 sample vault to use an invented faction name and a privacy scan that matches only what is published, so that the release ships no placeholder and no reader can mistake the sample for a real setting.
+
+TJ's answers (12-28): the record time type and status set and the one-mapping-per-file rule stand as compiled (Q1-Q3 A). The fixture faction is the invented Ashen Hand (B), not the placeholder. The release gate's run-time scan removes only the literal github.com/<handle>/ form before it matches (R26). The release docs gain three Living Master Plan "Later" lines and the add-only enum sentence in docs/schema.md (R27). The replan is f9e6762; the deviation from the v0.2.0 handoff gate wording (R25) goes in the CHANGELOG.

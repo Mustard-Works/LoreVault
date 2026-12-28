@@ -27,7 +27,10 @@ full list: `hyper_lore.py list --status REJECTED`
 
 ## Stories
 
-- (none)
+- [STORY-0001](STORIES/STORY-0001-release-docs-can-be-proven-before-the-release-is-dated.md) Release docs can be proven before the release is dated
+- [STORY-0002](STORIES/STORY-0002-an-undecodable-record-file-fails-the-compile-with-its-path.md) An undecodable record file fails the compile with its path
+- [STORY-0003](STORIES/STORY-0003-the-release-placeholder-scan-checks-product-files-only.md) The release placeholder scan checks product files only
+- [STORY-0004](STORIES/STORY-0004-the-sample-vault-s-faction-is-the-invented-ashen-hand.md) The sample vault's faction is the invented Ashen Hand
 
 ## Where things live
 

@@ -1,7 +1,7 @@
 schema: hacf.lore/v1
 id_counters:
   ADR: 5
-  STORY: 0
+  STORY: 4
   CANON: 0
 nodes:
 - id: ADR-0001
@@ -198,3 +198,147 @@ nodes:
     by: agent
     warrant: null
     ref: OPR.99.0.1
+- id: STORY-0001
+  type: story
+  title: Release docs can be proven before the release is dated
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/STORIES/STORY-0001-release-docs-can-be-proven-before-the-release-is-dated.md
+  content_sha256: cc7564473e5f112a4a07ef193d8d34c74df7388606edbc77c9129b568a95b94c
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-28T18:50:08+00:00'
+    source: OPR.99.0.1.2
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-28T18:50:08+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.1.2
+- id: STORY-0002
+  type: story
+  title: An undecodable record file fails the compile with its path
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/STORIES/STORY-0002-an-undecodable-record-file-fails-the-compile-with-its-path.md
+  content_sha256: 28d44a2c39e73666414db1328f76c828eb5e3ef8387f555a80884c70af1edf60
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-28T18:50:08+00:00'
+    source: OPR.99.0.1.4
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-28T18:50:08+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.1.4
+- id: STORY-0003
+  type: story
+  title: The release placeholder scan checks product files only
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/STORIES/STORY-0003-the-release-placeholder-scan-checks-product-files-only.md
+  content_sha256: 9d6036d8381f1e33134a4d50f5840e88ceda89669da3305170619da9f7e11c69
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-28T18:50:09+00:00'
+    source: OPR.99.0.1.6
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-28T18:50:09+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.1.6
+- id: STORY-0004
+  type: story
+  title: The sample vault's faction is the invented Ashen Hand
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/STORIES/STORY-0004-the-sample-vault-s-faction-is-the-invented-ashen-hand.md
+  content_sha256: 005a1682798c743dc944e277d9da8bc18440a390fb69a13d2e96b4d365cb2d2b
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-28T18:50:09+00:00'
+    source: OPR.99.0.1.6
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-28T18:50:09+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.1.6
