@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/03-qa.md - qa PASS: job=audit-03-schema rc=0: 112 schema tests (cases 1-6, 8, 9, bounded messages, docs coverage) pass; full suite 114 passed
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

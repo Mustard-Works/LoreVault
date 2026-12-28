@@ -2,13 +2,14 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
     The lorevault Python package (src layout): a local-first, Git-backed campaign
-    state engine for tabletop RPGs. At v0.1.0 slice 01 it holds only __init__.py with
-    a module docstring and __version__ = "0.1.0".
+    state engine for tabletop RPGs. At v0.1.0 slice 03 it holds __init__.py (module
+    docstring and __version__ = "0.1.0", no other export) and schema.py, the record
+    schema (see vault_schema).
   inputs: []
   outputs: []
   edges:
@@ -18,8 +19,8 @@ nodes:
   provenance:
     last_slice: OPR.99.0.1.3
   review:
-    reviewed_at: '2026-12-28T14:00:12+00:00'
-    reviewed_by: audit:OPR.99.0.1.1
+    reviewed_at: '2026-12-28T16:03:20+00:00'
+    reviewed_by: audit:OPR.99.0.1.3
     summary: patched description
 - id: package_scaffold
   dimension: Module
@@ -81,12 +82,32 @@ nodes:
     summary: reviewed; nothing patched
 - id: vault_schema
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - docs/schema.md
   - tests/test_schema.py
-  description: ''
-  inputs: []
+  description: >-
+    The YAML record schema. src/lorevault/schema.py (owned by the lorevault glob)
+    gives SchemaError(ValueError) with .path and .field and str '<path>: <field>:
+    <message>', describe() for bounded value rendering (type name plus at most 60
+    chars of a scalar repr), StrictLoader (a yaml.SafeLoader that raises on a duplicate
+    key, after merge-key flattening), load_record(text, path) requiring exactly one
+    non-empty YAML document whose top level is a mapping, and frozen dataclasses Provenance,
+    WorldTime, Incidence, Observation, EntityRecord and EventRecord built by parse_entity/parse_event.
+    It checks shape only: unknown keys rejected at every level, ints reject bool and
+    are bounded to int64 (session ints >= 0, line_range items >= 1), confidence a
+    finite number in [0, 1], the id grammar for ids and references, the entity status,
+    event kind and event status enums, and duplicate (entity, role) incidences. Record
+    sequences are tuples; null is accepted only for merged_into and supersedes. docs/schema.md
+    documents every field, the id grammar, the file rules, non-enforced values, the
+    observation-id ordinal and forward compatibility, with one example entity and
+    one example event; tests/test_schema.py covers SchemaError cases 1-6, 8 and 9,
+    bounded messages, docs coverage and round-trips.
+  inputs:
+  - data_type: decoded YAML record text and its vault-relative path
+    external: vault_files
+  - data_type: runtime dependency
+    external: pyyaml
   outputs: []
   edges:
     depends_on:
@@ -96,3 +117,7 @@ nodes:
     - lorevault
   provenance:
     last_slice: OPR.99.0.1.3
+  review:
+    reviewed_at: '2026-12-28T16:03:20+00:00'
+    reviewed_by: audit:OPR.99.0.1.3
+    summary: patched description, inputs

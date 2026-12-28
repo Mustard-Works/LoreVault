@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | OPR.99.0.1.1 | 01-scaffold | audited |  | 2026-12-28T14:00:30+00:00 audited |
 | OPR.99.0.1.2 | 02-release-docs | audited | OPR.99.0.1.1 | 2026-12-28T15:00:41+00:00 audited |
-| OPR.99.0.1.3 | 03-schema | executed | OPR.99.0.1.1 | 2026-12-28T15:10:03+00:00 executed |
+| OPR.99.0.1.3 | 03-schema | audited | OPR.99.0.1.1 | 2026-12-28T16:03:36+00:00 audited |
 | OPR.99.0.1.4 | 04-compiler | compiled | OPR.99.0.1.3 | 2026-12-28T08:49:21+00:00 compiled |
 | OPR.99.0.1.5 | 05-fixture-vault | compiled | OPR.99.0.1.4 | 2026-12-28T08:49:21+00:00 compiled |
 | OPR.99.0.1.6 | 06-release-gate | compiled | OPR.99.0.1.2, OPR.99.0.1.5 | 2026-12-28T08:49:21+00:00 compiled |

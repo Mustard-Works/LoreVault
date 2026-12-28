@@ -2,7 +2,7 @@
 id: OPR.99.0.1.3
 slice: 03-schema
 mission: v010
-status: active
+status: done
 stage: wip
 verified: "2026-12-28 against scaffold (hyper_scope slice create)"
 created: "2026-12-28"
@@ -10,7 +10,7 @@ intent: "Implement schema.py (strict YAML loader, frozen record dataclasses, Sch
 depends_on: [OPR.99.0.1.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: vault_schema
 parent: lorevault
 hacf_touches: [src/lorevault/schema.py, docs/schema.md, tests/test_schema.py]
