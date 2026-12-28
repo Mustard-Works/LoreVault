@@ -1,0 +1,60 @@
+schema: hacf.ledger/v2
+nodes:
+- id: lorevault
+  dimension: System
+  status: clean
+  files:
+  - src/lorevault/**
+  description: >-
+    The lorevault Python package (src layout): a local-first, Git-backed campaign
+    state engine for tabletop RPGs. At v0.1.0 slice 01 it holds only __init__.py with
+    a module docstring and __version__ = "0.1.0".
+  inputs: []
+  outputs: []
+  edges:
+    depends_on: []
+    implements: []
+    member_of: []
+  provenance:
+    last_slice: OPR.99.0.1.1
+  review:
+    reviewed_at: '2026-12-28T14:00:12+00:00'
+    reviewed_by: audit:OPR.99.0.1.1
+    summary: patched description
+- id: package_scaffold
+  dimension: Module
+  status: clean
+  files:
+  - LICENSE
+  - pyproject.toml
+  - uv.lock
+  - .gitignore
+  - README.md
+  - tests/test_package.py
+  description: >-
+    Packaging and repository scaffold: MIT LICENSE, pyproject.toml on flit_core (PEP
+    639 license = "MIT", license-files, requires-python >=3.11, runtime dependency
+    pyyaml>=6.0, dev extra pytest>=8.0, [tool.uv] environments linux and darwin, ruff
+    config), uv.lock resolved for Linux and macOS only, LoreVault ignore patterns
+    appended below the HACF managed .gitignore block, a placeholder README.md, and
+    tests/test_package.py checking version agreement with importlib.metadata and that
+    every src/lorevault module parses with the Python 3.11 grammar.
+  inputs:
+  - data_type: runtime dependency
+    external: pyyaml
+  - data_type: dev dependency
+    external: pytest
+  - data_type: build backend
+    external: flit_core
+  outputs: []
+  edges:
+    depends_on: []
+    implements: []
+    member_of:
+    - lorevault
+  provenance:
+    last_slice: OPR.99.0.1.1
+  review:
+    reviewed_at: '2026-12-28T14:00:12+00:00'
+    reviewed_by: audit:OPR.99.0.1.1
+    summary: patched description, inputs
