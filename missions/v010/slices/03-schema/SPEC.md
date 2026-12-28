@@ -10,7 +10,7 @@ intent: "Implement schema.py (strict YAML loader, frozen record dataclasses, Sch
 depends_on: [OPR.99.0.1.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_schema
 parent: lorevault
 hacf_touches: [src/lorevault/schema.py, docs/schema.md, tests/test_schema.py]
@@ -61,30 +61,30 @@ Executed before TJ answers, a non-Recommended answer becomes a fix slice; unexec
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: `SchemaError(ValueError)` with `__init__(path: str, field: str | None, message: str)`,
+- [x] Task 1: `SchemaError(ValueError)` with `__init__(path: str, field: str | None, message: str)`,
   attributes `.path`, `.field`, and `str(err) == f"{path}: {field}: {message}"` (field `-` when None).
   A helper `describe(value)` returns the bounded rendering (F-12).
-- [ ] Task 2: `StrictLoader(yaml.SafeLoader)` whose mapping constructor raises on a duplicate key
+- [x] Task 2: `StrictLoader(yaml.SafeLoader)` whose mapping constructor raises on a duplicate key
   (registered for the default mapping tag). `load_record(text: str, path: str) -> dict` parses with
   it, wraps `yaml.YAMLError` as `SchemaError`, requires exactly one document whose top level is a
   mapping (PROVISIONAL Q3 = A), and rejects empty documents.
-- [ ] Task 3: Field checkers: non-empty str; id grammar `^[a-z][a-z0-9_]*:[A-Za-z0-9_.:\-]+$`
+- [x] Task 3: Field checkers: non-empty str; id grammar `^[a-z][a-z0-9_]*:[A-Za-z0-9_.:\-]+$`
   (`re.fullmatch`); int that is not bool within [-2^63, 2^63-1] with per-field lower bounds
   (session ints >= 0, `line_range` items >= 1); finite number in [0, 1] for `confidence`; list of
   non-empty str; enum membership.
-- [ ] Task 4: Frozen dataclasses `Provenance`, `WorldTime`, `Incidence`, `Observation`,
+- [x] Task 4: Frozen dataclasses `Provenance`, `WorldTime`, `Incidence`, `Observation`,
   `EntityRecord`, `EventRecord`, and `parse_entity(data, path)` / `parse_event(data, path)` applying
   mission §5.4.2/§5.4.3 exactly: unknown keys rejected at every level, defaults applied, entity
   provenance without `confidence`, duplicate `(entity, role)` in one event rejected (case 8).
-- [ ] Task 5: `docs/schema.md` per Mini-requirement 1; mark the Q1/Q2/Q3-dependent rows with a
+- [x] Task 5: `docs/schema.md` per Mini-requirement 1; mark the Q1/Q2/Q3-dependent rows with a
   short "pending decision" note only in this slice's proof, not in the doc (the doc states the rule
   as built).
-- [ ] Task 6: `tests/test_schema.py`: one test per case (1-6, 8, 9) including every YAML trap
+- [x] Task 6: `tests/test_schema.py`: one test per case (1-6, 8, 9) including every YAML trap
   listed in §5.4.4 case 2 and the id cases of case 5 (`npc:a/b`, `npc:../x`, a control
   character); the bounded-message test (a 10 kB string and a YAML alias-expanded list in a str
   field produce a message under 200 characters); the docs-coverage test; a valid full entity
   and event round-trip to the expected dataclasses.
-- [ ] Task 7: Run `tests/test_schema.py` and `tests/test_package.py` through the host's heavy-job
+- [x] Task 7: Run `tests/test_schema.py` and `tests/test_package.py` through the host's heavy-job
   queue (lease; command in the run record/brief).
 
 ## 4. The Negative Space (Constraints)
