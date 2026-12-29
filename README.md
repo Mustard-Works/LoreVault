@@ -4,13 +4,13 @@ Until the v0.1.0 release, Features and Built name v0.1.0 while docs/ROADMAP.md l
 -->
 
 <div align="center">
-    <!-- <img src="assets/brand/icon-256.webp" alt="LoreVault icon" width="128"/> -->
+    <img src="assets/brand/icon-256.webp" alt="LoreVault icon" width="128"/>
     <h1>LoreVault</h1>
     <h3><em>A local-first, Git-backed campaign state engine for tabletop RPGs</em></h3>
 </div>
 
 <p align="center">
-    <!-- <img src="assets/brand/banner-1280x720.webp" alt="LoreVault banner" width="640"/> -->
+    <img src="assets/brand/banner-1280x720.webp" alt="LoreVault banner" width="640"/>
 </p>
 
 <!-- hacf:pitch -->
