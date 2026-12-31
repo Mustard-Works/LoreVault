@@ -2,17 +2,18 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
     The lorevault Python package (src layout): a local-first, Git-backed campaign
-    state engine for tabletop RPGs. At v0.2.0 it holds __init__.py (module docstring,
-    __version__ = "0.2.0", and exports compile_vault, SchemaError, what_does_observer_know,
-    get_entity_history and get_timeline via __all__), schema.py, the record schema
-    (see vault_schema), compiler.py, the vault compiler that turns a vault directory
-    into a SQLite index (see vault_compiler), and queries.py, the observer-scoped
-    read layer on that index (see vault_queries).
+    state engine for tabletop RPGs. It holds __init__.py (module docstring, __version__
+    = "0.2.0", and exports compile_vault, SchemaError, what_does_observer_know, get_entity_history
+    and get_timeline via __all__), schema.py, the record schema (see vault_schema),
+    compiler.py, the vault compiler that turns a vault directory into a SQLite index
+    (see vault_compiler), queries.py, the observer-scoped read layer on that index
+    (see vault_queries), and, from v0.3.0 slice 01, checks.py, the read-only consistency
+    checks over the index (see vault_checks; not yet exported from __init__).
   inputs: []
   outputs: []
   edges:
@@ -22,8 +23,8 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.1
   review:
-    reviewed_at: '2026-12-31T20:38:25+00:00'
-    reviewed_by: audit:OPR.99.0.2.5
+    reviewed_at: '2026-12-31T21:06:25+00:00'
+    reviewed_by: audit:OPR.99.0.3.1
     summary: patched description
 - id: package_scaffold
   dimension: Module
@@ -251,7 +252,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: vault_checks
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_checks.py
   description: >-
@@ -273,3 +274,7 @@ nodes:
     - lorevault
   provenance:
     last_slice: OPR.99.0.3.1
+  review:
+    reviewed_at: '2026-12-31T21:06:25+00:00'
+    reviewed_by: audit:OPR.99.0.3.1
+    summary: reviewed; nothing patched
