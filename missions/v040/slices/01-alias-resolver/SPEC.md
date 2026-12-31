@@ -10,7 +10,7 @@ intent: "Create src/lorevault/ingest.py with norm, deterministic provisional ids
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_ingest
 parent: lorevault
 hacf_touches: [src/lorevault/ingest.py, tests/test_ingest.py]
@@ -65,13 +65,13 @@ constants. Nothing here depends on Git or on the gate.
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: Create `ingest.py` with the module docstring, the §5.1 import list, `Resolution` and
+- [x] Task 1: Create `ingest.py` with the module docstring, the §5.1 import list, `Resolution` and
   the two private helpers (`_norm`, `_provisional_id`).
-- [ ] Task 2: Implement `resolve_entity` steps 0-2 and ambiguity, then step 3 and suggestions,
+- [x] Task 2: Implement `resolve_entity` steps 0-2 and ambiguity, then step 3 and suggestions,
   then merge following.
-- [ ] Task 3: Create `tests/test_ingest.py` with T1 on the compiled sample vault (a `tmp_path`
+- [x] Task 3: Create `tests/test_ingest.py` with T1 on the compiled sample vault (a `tmp_path`
   copy) and small synthetic vaults; compute the Duke Alaric ratios in the test.
-- [ ] Task 4: Register the node with `hyper_ledger.py ensure-node vault_ingest` (Atomic, parent
+- [x] Task 4: Register the node with `hyper_ledger.py ensure-node vault_ingest` (Atomic, parent
   `lorevault`, files `tests/test_ingest.py`, depends on `vault_compiler`, `vault_schema`,
   `vault_checks`).
 - [ ] Task 5: Run `pytest tests/test_ingest.py -q` through the lease.

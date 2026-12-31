@@ -12,4 +12,12 @@
 
 ## Residue / caveats
 
-[What is not covered, and where it is tracked]
+- tests: not run (host lanes held to 01-04); pending. Task 5 and every proof-contract item that
+  needs `pytest` stay open until the suite runs through the lease, before the release gate.
+- Checked by reading, `py_compile` and an import of `lorevault.ingest` only. No resolver logic was
+  executed.
+- Licences: dependency set unchanged (`difflib`, `hashlib`, `sqlite3`, `unicodedata`,
+  `dataclasses` and `typing` are stdlib; `lorevault.checks` is this project's own); no new
+  package, so no licence check.
+- ruff is not installed here, so the 100-column limit was checked by hand with awk and
+  `ruff format` was not run.
