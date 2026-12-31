@@ -10,7 +10,7 @@ intent: "Add get_entity_history (incidences for the dm, the winning observation'
 depends_on: [OPR.99.0.2.2, OPR.99.0.2.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_queries
 parent: lorevault
 hacf_touches: [src/lorevault/queries.py, src/lorevault/__init__.py, tests/test_queries.py]
@@ -62,15 +62,15 @@ US3, US5, US6, US7
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: `_ORDER_BY` fixed dict of two `ORDER BY` texts using `(x IS NULL, x)` (no `NULLS`);
+- [x] Task 1: `_ORDER_BY` fixed dict of two `ORDER BY` texts using `(x IS NULL, x)` (no `NULLS`);
   `_check_order_by()`.
-- [ ] Task 2: `get_timeline(conn, observer_id, as_of_session, order_by="world_start", *,
+- [x] Task 2: `get_timeline(conn, observer_id, as_of_session, order_by="world_start", *,
   include_quarantined=False)` on the slice-02 paths.
-- [ ] Task 3: `get_entity_history(conn, entity_id, observer_id, as_of_session, *,
+- [x] Task 3: `get_entity_history(conn, entity_id, observer_id, as_of_session, *,
   include_quarantined=False)`: canon view filters on `incidences.entity_id` and adds `roles`;
   observer view (TJ: Q2 = A) joins the winning observation (`rn = 1`) to `observation_about`.
-- [ ] Task 4: Export both in `src/lorevault/__init__.py` `__all__`.
-- [ ] Task 5: `tests/test_queries.py`: tests for requirements 1-7; extend the canary sweep.
+- [x] Task 4: Export both in `src/lorevault/__init__.py` `__all__`.
+- [x] Task 5: `tests/test_queries.py`: tests for requirements 1-7; extend the canary sweep.
 - [ ] Task 6: Run the whole `tests/` tree through the lease.
 
 ## 4. The Negative Space (Constraints)

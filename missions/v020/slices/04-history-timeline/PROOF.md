@@ -12,4 +12,4 @@
 
 ## Residue / caveats
 
-[What is not covered, and where it is tracked]
+- tests: not run (host lanes held to 01-04); pending. Task 6 (the whole `tests/` tree through the lease) and every pytest proof item are owed at the release gate. Checked by reading, `py_compile` and an import only.

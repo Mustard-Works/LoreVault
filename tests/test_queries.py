@@ -1,4 +1,4 @@
-"""Queries: the observer and canon read paths of what_does_observer_know (v0.2.0, slice 02).
+"""Queries: the observer and canon read paths, history and timeline (v0.2.0, slices 02 and 04).
 
 Every vault here compiles into ``tmp_path``; nothing writes ``lorevault.db`` into the repository.
 """
@@ -11,7 +11,13 @@ import pytest
 import yaml
 
 import lorevault
-from lorevault import compile_vault, queries, what_does_observer_know
+from lorevault import (
+    compile_vault,
+    get_entity_history,
+    get_timeline,
+    queries,
+    what_does_observer_know,
+)
 
 SAMPLE = Path(__file__).parent / "fixtures" / "sample_vault"
 
@@ -62,7 +68,11 @@ def event(
     observations=(),
     provenance=None,
 ):
-    """An event record; observations are (observer, known_from_session, certainty, projection)."""
+    """An event record.
+
+    Observations are (observer, known_from_session, certainty, projection), with an optional
+    fifth element: the observation's ``about`` list of entity ids.
+    """
     record = {"id": edge_id, "kind": kind, "summary": summary, "session_recorded": rec}
     if status is not None:
         record["status"] = status
@@ -73,10 +83,12 @@ def event(
     if incidences:
         record["incidences"] = [{"entity": e, "role": r} for e, r in incidences]
     if observations:
-        record["observations"] = [
-            {"observer": o, "known_from_session": k, "certainty": c, "projection": p}
-            for o, k, c, p in observations
-        ]
+        record["observations"] = []
+        for o, k, c, p, *about in observations:
+            item = {"observer": o, "known_from_session": k, "certainty": c, "projection": p}
+            if about:
+                item["about"] = list(about[0])
+            record["observations"].append(item)
     return record
 
 
@@ -130,7 +142,8 @@ def build_canary_vault(root):
                 else:
                     text = f"CANARY-OBS-{observer}-{edge}"
                     own[observer].add(text)
-                observations.append((observer, known, "suspected", text))
+                about = [f"item:CANARY-INC-{edge}"]  # an id the observer's rows must not echo
+                observations.append((observer, known, "suspected", text, about))
         own["dm"].update({f"CANARY-SUM-{edge}", f"CANARY-INC-{edge}"})
         events.append(
             event(
@@ -476,21 +489,286 @@ def test_canary_sweep_finds_no_foreign_canary(tmp_path, capsys):
     # Provenance is stored but never returned, to anyone: it is foreign to every observer.
     everything |= {f"CANARY-PROV-evt:e{n}" for n in range(8)}
     swept = ("dm",) + CANARY_OBSERVERS
-    calls = 0
+    entities = [f"item:CANARY-INC-evt:e{n}" for n in range(8)] + ["faction:canary_cult"]
+    counts = {"what_does_observer_know": 0, "get_entity_history": 0, "get_timeline": 0}
     nonempty = {observer: False for observer in swept}
+    history_nonempty = {observer: False for observer in swept}
     for observer in swept:
         keys = CANON_KEYS if observer == "dm" else OBSERVER_KEYS
         for session in range(0, 21):
             for quarantined in (False, True):
-                rows = what_does_observer_know(conn, observer, session, quarantined)
-                calls += 1
-                nonempty[observer] = nonempty[observer] or bool(rows)
-                assert all(list(row) == keys for row in rows)
-                found = {t for t in everything for s in strings(rows) if t in s}
-                assert found <= own[observer], (observer, session, found - own[observer])
+                calls = [("what_does_observer_know",
+                          what_does_observer_know(conn, observer, session, quarantined))]
+                for order_by in ("world_start", "known_from_session"):
+                    calls.append(("get_timeline", get_timeline(
+                        conn, observer, session, order_by, include_quarantined=quarantined)))
+                for entity_id in entities:
+                    calls.append(("get_entity_history", get_entity_history(
+                        conn, entity_id, observer, session, include_quarantined=quarantined)))
+                for name, rows in calls:
+                    counts[name] += 1
+                    nonempty[observer] = nonempty[observer] or bool(rows)
+                    if name == "get_entity_history":
+                        history_nonempty[observer] = history_nonempty[observer] or bool(rows)
+                        expected = keys + ["roles"] if observer == "dm" else keys
+                    else:
+                        expected = keys
+                    assert all(list(row) == expected for row in rows)
+                    found = {t for t in everything for s in strings(rows) if t in s}
+                    assert found <= own[observer], (name, observer, session, found - own[observer])
     conn.close()
-    print(f"canary sweep: {len(swept)} observers x 21 sessions x 1 function x 2 settings"
-          f" = {calls} calls, 0 foreign canaries")  # fmt: skip
-    assert calls == len(swept) * 21 * 2
+    print("canary sweep: " + ", ".join(f"{name} x {n}" for name, n in counts.items())
+          + f" = {sum(counts.values())} calls, 0 foreign canaries")  # fmt: skip
+    assert counts == {"what_does_observer_know": len(swept) * 21 * 2,
+                      "get_timeline": len(swept) * 21 * 2 * 2,
+                      "get_entity_history": len(swept) * 21 * 2 * len(entities)}  # fmt: skip
     assert nonempty == {"dm": True, "party": True, "faction:canary_cult": True,
                         "pc:canary_pc": True, "nobody_canary": False}  # fmt: skip
+    assert history_nonempty == nonempty
+
+
+# --- requirement 5 and 2 (this slice): entity history (US5; TJ: Q1 = A, Q2 = A) ----------------
+
+
+def test_party_history_flips_between_session_12_and_14(sample):
+    def history(entity_id, session):
+        return get_entity_history(sample, entity_id, "party", session)
+
+    assert history("npc:lord_vance", 12) == []
+    (row,) = history("npc:lord_vance", 14)
+    assert row["edge_id"] == "evt:duke_poisoned"
+    assert row["certainty"] == "certain"
+    assert history("faction:rival_faction", 14) == []
+    (row,) = history("faction:rival_faction", 12)
+    assert row["edge_id"] == "evt:duke_poisoned"
+    assert row["certainty"] == "suspected"
+    # Observer-view rows: the observer-row keys, no roles, no about.
+    for entity_id, session in (("npc:lord_vance", 14), ("faction:rival_faction", 12)):
+        (row,) = history(entity_id, session)
+        assert list(row) == OBSERVER_KEYS
+        assert "roles" not in row and "about" not in row
+    # The session-12 observation never selected lord_vance, and harvest_feast names neither.
+    assert history("npc:duke_aldric", 12) != []
+    assert history("location:castle_marrow", 9)[0]["edge_id"] == "evt:harvest_feast"
+
+
+def test_dm_history_follows_incidences_with_roles(sample, tmp_path):
+    (row,) = get_entity_history(sample, "npc:lord_vance", "dm", 12)
+    assert row["edge_id"] == "evt:duke_poisoned"
+    assert row["roles"] == ["poisoner"]
+    assert list(row) == CANON_KEYS + ["roles"]
+    assert row["kind"] == "event"
+    assert get_entity_history(sample, "npc:lord_vance", "dm", 9) == []  # not yet recorded
+    # Two roles on one edge are both listed, sorted.
+    vault = build_vault(
+        tmp_path / "v",
+        [],
+        [event("evt:one", 1, incidences=[("npc:x", "witness"), ("npc:x", "accuser"),
+                                         ("npc:y", "victim")])],
+    )  # fmt: skip
+    conn = compile_to(tmp_path, vault)
+    (row,) = get_entity_history(conn, "npc:x", "dm", 1)
+    assert row["roles"] == ["accuser", "witness"]
+    assert len(row["incidences"]) == 3
+    conn.close()
+
+
+def test_history_follows_about_on_the_winning_observation_only(tmp_path):
+    events = [
+        event(
+            "evt:one",
+            1,
+            observations=[
+                ("party", 3, "suspected", "first", ["npc:a", "npc:b"]),
+                ("party", 5, "certain", "second", ["npc:a"]),
+                ("dm", 1, "certain", "dm view", ["npc:b"]),  # an about on a dm row is not read
+            ],
+            incidences=[("npc:b", "target")],
+        )
+    ]
+    conn = compile_to(tmp_path, build_vault(tmp_path / "v", [], events))
+
+    def edges(entity_id, session, observer="party"):
+        return ids(get_entity_history(conn, entity_id, observer, session))
+
+    # At 4 the winning observation is the first one; at 6 the second, which drops npc:b.
+    assert edges("npc:b", 4) == ["evt:one"]
+    assert edges("npc:b", 6) == []
+    assert edges("npc:a", 4) == ["evt:one"]
+    assert edges("npc:a", 6) == ["evt:one"]
+    assert edges("npc:b", 2) == []  # nothing known yet
+    assert edges("npc:b", 6, "dm") == ["evt:one"]  # the dm follows incidences instead
+    conn.close()
+
+
+def test_history_and_timeline_respect_quarantine(tmp_path):
+    seen = [("dm", 1, "certain", "dm view"), ("party", 1, "certain", "party view", ["npc:a"])]
+    vault = build_vault(
+        tmp_path / "v",
+        [],
+        [
+            event("evt:ok", 1, incidences=[("npc:a", "subject")], observations=seen),
+            event("evt:quar", 1, status="quarantined", incidences=[("npc:a", "subject")],
+                  observations=seen),
+            event("evt:ret", 1, status="retracted", incidences=[("npc:a", "subject")],
+                  observations=seen),
+        ],
+    )  # fmt: skip
+    conn = compile_to(tmp_path, vault)
+    for observer in ("party", "dm"):
+        history = get_entity_history(conn, "npc:a", observer, 5)
+        assert ids(history) == ["evt:ok"]
+        kept = get_entity_history(conn, "npc:a", observer, 5, include_quarantined=True)
+        assert ids(kept) == ["evt:ok", "evt:quar"]
+        assert ids(get_timeline(conn, observer, 5)) == ["evt:ok"]
+        assert ids(get_timeline(conn, observer, 5, include_quarantined=True)) == [
+            "evt:ok",
+            "evt:quar",
+        ]
+    with pytest.raises(TypeError):
+        get_entity_history(conn, "npc:a", "party", 5, True)  # keyword-only
+    with pytest.raises(TypeError):
+        get_timeline(conn, "party", 5, "world_start", True)
+    conn.close()
+
+
+# --- requirement 3 and 4 (this slice): the timeline (US6) --------------------------------------
+
+
+def _timeline_vault(tmp_path):
+    def world(start=None, end=None):
+        return None if start is None else {"start": start, "end": end} if end else {"start": start}
+
+    def make(edge, rec, start, end, party_known, dm_known=None):
+        observations = [("party", party_known, "certain", f"party {edge}")]
+        if dm_known is not None:
+            observations.append(("dm", dm_known, "certain", f"dm {edge}"))
+        return event(edge, rec, world=world(start, end), observations=observations)
+
+    events = [
+        make("evt:a", 1, 5, None, 1, dm_known=4),
+        make("evt:b", 1, None, None, 1),
+        make("evt:c", 2, 3, 9, 2),
+        make("evt:d", 1, 3, 4, 6),
+        make("evt:e", 3, 3, None, 3),
+        make("evt:f", 2, 3, 4, 2),
+    ]
+    return compile_to(tmp_path, build_vault(tmp_path / "v", [], events))
+
+
+def test_timeline_orders_by_world_start_with_nulls_last_and_the_tie_breaks(tmp_path):
+    conn = _timeline_vault(tmp_path)
+    # Start 3 first: end 4 (d and f tie: the session key decides), end 9, no end; then 5; none.
+    assert ids(get_timeline(conn, "party", 10)) == ["evt:f", "evt:d", "evt:c", "evt:e",
+                                                    "evt:a", "evt:b"]  # fmt: skip
+    # The dm session key is COALESCE(dm known, recorded): d=1 beats f=2.
+    dm = get_timeline(conn, "dm", 10, "world_start")
+    assert ids(dm) == ["evt:d", "evt:f", "evt:c", "evt:e", "evt:a", "evt:b"]
+    assert ids(get_entity_history(conn, "none", "dm", 10)) == []
+    conn.close()
+
+
+def test_timeline_orders_by_session_key_then_edge_id(tmp_path):
+    conn = _timeline_vault(tmp_path)
+    party = get_timeline(conn, "party", 10, "known_from_session")
+    assert ids(party) == ["evt:a", "evt:b", "evt:c", "evt:f", "evt:e", "evt:d"]
+    assert [row["known_from_session"] for row in party] == [1, 1, 2, 2, 3, 6]
+    dm = get_timeline(conn, "dm", 10, order_by="known_from_session")
+    assert ids(dm) == ["evt:b", "evt:d", "evt:c", "evt:f", "evt:e", "evt:a"]
+    assert dm[0]["known_from_session"] is None  # the key came from session_recorded
+    conn.close()
+
+
+def test_timeline_has_the_same_edge_set_as_what_does_observer_know(tmp_path, sample):
+    other = _timeline_vault(tmp_path)
+    for conn in (sample, other):
+        for observer in ("dm", "party", "nobody"):
+            for session in (0, 1, 3, 9, 12, 14, 20):
+                for quarantined in (False, True):
+                    base = what_does_observer_know(conn, observer, session, quarantined)
+                    for order_by in ("world_start", "known_from_session"):
+                        rows = get_timeline(conn, observer, session, order_by,
+                                            include_quarantined=quarantined)  # fmt: skip
+                        assert sorted(rows, key=lambda r: r["edge_id"]) == base
+    other.close()
+
+
+def test_order_by_outside_the_allowed_set_raises_and_touches_nothing(sample):
+    for bad in ("world_start; DROP TABLE hyperedges", "WORLD_START", "", None, 3, ["world_start"]):
+        with pytest.raises(ValueError, match="'world_start' and 'known_from_session'"):
+            get_timeline(sample, "party", 12, bad)
+    tables = sample.execute(
+        "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'hyperedges'"
+    ).fetchone()[0]
+    assert tables == 1
+    assert sample.execute("SELECT count(*) FROM hyperedges").fetchone()[0] > 0
+
+
+# --- requirement 7 (this slice): inputs --------------------------------------------------------
+
+
+def test_history_and_timeline_input_validation(sample):
+    for bad in ("", None, 7):
+        with pytest.raises(ValueError):
+            get_entity_history(sample, bad, "party", 12)
+        with pytest.raises(ValueError):
+            get_entity_history(sample, "npc:lord_vance", bad, 12)
+        with pytest.raises(ValueError):
+            get_timeline(sample, bad, 12)
+    for bad in (-1, 2**63):
+        with pytest.raises(ValueError):
+            get_entity_history(sample, "npc:lord_vance", "party", bad)
+        with pytest.raises(ValueError):
+            get_timeline(sample, "party", bad)
+    for bad in (True, "12", 1.0, None):
+        with pytest.raises(TypeError):
+            get_entity_history(sample, "npc:lord_vance", "party", bad)
+        with pytest.raises(TypeError):
+            get_timeline(sample, "party", bad)
+    assert get_entity_history(sample, "npc:nobody", "party", 20) == []
+    assert get_entity_history(sample, "npc:lord_vance", "nobody", 20) == []
+    assert get_timeline(sample, "nobody", 20) == []
+    nasty = "x'; DROP TABLE observations; --"
+    assert get_entity_history(sample, nasty, "dm", 20) == []
+    assert get_entity_history(sample, "npc:lord_vance", nasty, 20) == []
+    assert sample.execute("SELECT count(*) FROM observations").fetchone()[0] > 0
+
+
+def test_history_does_not_follow_aliases_or_supersedes(tmp_path):
+    entities = [{"id": "npc:old", "type": "npc", "name": "Old", "created_session": 1,
+                 "merged_into": "npc:new"}]  # fmt: skip
+    vault = build_vault(
+        tmp_path / "v",
+        entities,
+        [event("evt:one", 1, incidences=[("npc:new", "subject")],
+               observations=[("party", 1, "certain", "p", ["npc:new"])])],
+    )  # fmt: skip
+    conn = compile_to(tmp_path, vault)
+    assert get_entity_history(conn, "npc:old", "dm", 1) == []
+    assert get_entity_history(conn, "npc:old", "party", 1) == []
+    assert ids(get_entity_history(conn, "npc:new", "party", 1)) == ["evt:one"]
+    conn.close()
+
+
+def test_new_functions_are_exported():
+    assert {"get_entity_history", "get_timeline"} <= set(lorevault.__all__)
+
+
+def test_history_and_timeline_are_deterministic_across_compiles(tmp_path):
+    first = compile_to(tmp_path, SAMPLE, "a.db")
+    second = compile_to(tmp_path, SAMPLE, "b.db")
+    for observer in ("dm", "party", "nobody"):
+        for session in (0, 9, 12, 14, 20):
+            for quarantined in (False, True):
+                for order_by in ("world_start", "known_from_session"):
+                    args = (observer, session, order_by)
+                    assert get_timeline(first, *args, include_quarantined=quarantined) == (
+                        get_timeline(second, *args, include_quarantined=quarantined))
+                for entity_id in ("npc:lord_vance", "faction:rival_faction", "npc:duke_aldric"):
+                    a = get_entity_history(first, entity_id, observer, session,
+                                           include_quarantined=quarantined)  # fmt: skip
+                    b = get_entity_history(second, entity_id, observer, session,
+                                           include_quarantined=quarantined)  # fmt: skip
+                    assert a == b
+    first.close()
+    second.close()
