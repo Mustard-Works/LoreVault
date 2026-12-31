@@ -12,4 +12,9 @@
 
 ## Residue / caveats
 
-[What is not covered, and where it is tracked]
+- tests: not run (host lanes held to 01-04); pending. Task 4 and the three proof-contract items
+  that need `pytest` stay open until the suite runs through the lease, before the release gate.
+- Checked by reading, `py_compile` and an import of `lorevault.checks` only.
+- Licences: no dependency or import added; the set is unchanged.
+- ruff is not installed here, so the 100-column limit was checked by hand and `ruff format`
+  was not run.

@@ -14,7 +14,7 @@
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
 | OPR.99.0.3.1 | 01-conflict-core | audited |  | 2026-12-31T21:07:03+00:00 audited |
-| OPR.99.0.3.2 | 02-world-time-rules | compiled | OPR.99.0.3.1 | 2026-12-31T20:57:24+00:00 compiled |
+| OPR.99.0.3.2 | 02-world-time-rules | executed | OPR.99.0.3.1 | 2026-12-31T21:10:08+00:00 executed |
 | OPR.99.0.3.3 | 03-epistemic-guard | compiled | OPR.99.0.3.2 | 2026-12-31T20:57:24+00:00 compiled |
 | OPR.99.0.3.4 | 04-quarantine-queue | compiled | OPR.99.0.3.1 | 2026-12-31T20:57:24+00:00 compiled |
 | OPR.99.0.3.5 | 05-check-docs | compiled | OPR.99.0.3.3, OPR.99.0.3.4 | 2026-12-31T20:57:24+00:00 compiled |

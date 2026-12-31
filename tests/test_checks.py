@@ -529,3 +529,365 @@ def test_checks_imports_only_the_allowed_modules():
             assert node.level == 0, "relative import"
             imported.add((node.module or "").split(".")[0])
     assert imported <= ALLOWED_IMPORTS, sorted(imported - ALLOWED_IMPORTS)
+
+
+# --- T1: LV-CHK-001 ---------------------------------------------------------------------------
+
+
+def at(start, end=None, calendar="Reckoning"):
+    """A ``world_time`` mapping."""
+    world = {"start": start}
+    if calendar is not None:
+        world["calendar"] = calendar
+    if end is not None:
+        world["end"] = end
+    return world
+
+
+DUKE = "npc:duke"
+
+
+def duke_entities(status="deceased"):
+    return [entity(DUKE, "Duke Aldric", status=status), entity("npc:friend", "Friend")]
+
+
+def death(edge_id="evt:a", start=100, **extra):
+    """A live state_change in which the duke is the subject."""
+    return event(
+        edge_id, 1, kind="state_change", world=at(start), incidences=[(DUKE, "subject")], **extra
+    )
+
+
+def appears(edge_id, start, role="guest", rec=2, **extra):
+    return event(edge_id, rec, world=at(start), incidences=[(DUKE, role)], **extra)
+
+
+def since(ref, edge_id, start, calendar="Reckoning", status="deceased"):
+    return (
+        f"{DUKE} is {status} (since world {ref} on {calendar}) but appears in {edge_id}"
+        f" at world {start}"
+    )
+
+
+def test_001_appearance_after_the_state_change_fires(tmp_path):
+    """The positive case: the state_change itself is silent, the later appearance fires."""
+    found = checks_of(tmp_path, duke_entities(), [death(), appears("evt:b", 150)])
+    assert found == [q("LV-CHK-001", "evt:b", since(100, "evt:b", 150), DUKE)]
+
+
+def test_001_retired_status_fires_and_names_it(tmp_path):
+    found = checks_of(tmp_path, duke_entities("retired"), [death(), appears("evt:b", 150)])
+    assert found == [q("LV-CHK-001", "evt:b", since(100, "evt:b", 150, status="retired"), DUKE)]
+
+
+def test_001_a_null_calendar_renders_as_a_dash(tmp_path):
+    state = event(
+        "evt:a",
+        1,
+        kind="state_change",
+        world=at(100, calendar=None),
+        incidences=[(DUKE, "subject")],
+    )
+    late = event("evt:b", 2, world=at(150, calendar=None), incidences=[(DUKE, "guest")])
+    found = checks_of(tmp_path, duke_entities(), [state, late])
+    assert found == [q("LV-CHK-001", "evt:b", since(100, "evt:b", 150, calendar="-"), DUKE)]
+
+
+def test_001_every_exemption_is_silent(tmp_path):
+    """Exempt roles, kinds, start <= reference, other calendar, no world time, not live."""
+    events = [
+        death(),
+        appears("evt:b01", 200, "flashback"),
+        appears("evt:b02", 200, "corpse"),
+        appears("evt:b03", 200, "memory"),
+        appears("evt:b04", 200, "undead"),
+        appears("evt:b05", 200, "mentioned"),
+        appears("evt:b06", 200, kind="rumor"),
+        appears("evt:b07", 200, kind="amendment"),
+        appears("evt:b08", 200, kind="retraction"),
+        appears("evt:b09", 100),  # start == reference point
+        appears("evt:b10", 50),  # before it
+        event("evt:b11", 2, world=at(300, calendar="Other"), incidences=[(DUKE, "guest")]),
+        event("evt:b12", 2, incidences=[(DUKE, "guest")]),  # no world_time
+        appears("evt:b13", 400, status="quarantined"),
+        appears("evt:b14", 400, status="retracted"),
+        appears("evt:b15", 500),  # superseded by evt:b16 below
+        event("evt:b16", 3, kind="amendment", supersedes="evt:b15"),
+    ]
+    assert checks_of(tmp_path, duke_entities(), events) == []
+
+
+def test_001_guest_together_with_memory_still_fires(tmp_path):
+    late = event("evt:b", 2, world=at(150), incidences=[(DUKE, "guest"), (DUKE, "memory")])
+    found = checks_of(tmp_path, duke_entities(), [death(), late])
+    assert found == [q("LV-CHK-001", "evt:b", since(100, "evt:b", 150), DUKE)]
+
+
+def test_001_a_living_entity_is_silent(tmp_path):
+    found = checks_of(tmp_path, duke_entities("active"), [death(), appears("evt:b", 150)])
+    assert found == []
+
+
+def test_001_a_mentioned_state_change_does_not_move_the_reference_point(tmp_path):
+    """A later state_change naming the duke only as mentioned leaves the point at 100."""
+    mention = event(
+        "evt:m", 1, kind="state_change", world=at(300), incidences=[(DUKE, "mentioned")]
+    )
+    found = checks_of(tmp_path, duke_entities(), [death(), mention, appears("evt:e", 200)])
+    assert found == [q("LV-CHK-001", "evt:e", since(100, "evt:e", 200), DUKE)]
+
+
+def test_001_a_superseded_state_change_sets_no_reference_point(tmp_path):
+    """The superseded state_change at 300 counts for nothing: the point stays at 100."""
+    events = [
+        death("evt:a0", 100),
+        death("evt:a1", 300),
+        event("evt:a2", 3, kind="amendment", supersedes="evt:a1"),
+        appears("evt:e", 200),
+    ]
+    found = checks_of(tmp_path, duke_entities(), events)
+    assert found == [q("LV-CHK-001", "evt:e", since(100, "evt:e", 200), DUKE)]
+
+
+def test_001_the_reference_point_is_the_latest_state_change(tmp_path):
+    events = [death("evt:a0", 100), death("evt:a1", 300), appears("evt:e", 200)]
+    assert checks_of(tmp_path, duke_entities(), events) == []
+
+
+def test_001_an_appearance_under_a_merged_id_fires_on_the_resolved_entity(tmp_path):
+    entities = duke_entities() + [entity("npc:dukey", "Dukey", status="merged", merged_into=DUKE)]
+    late = event("evt:b", 2, world=at(150), incidences=[("npc:dukey", "guest")])
+    found = checks_of(tmp_path, entities, [death(), late])
+    assert found == [
+        q("LV-CHK-001", "evt:b", since(100, "evt:b", 150), DUKE),
+        q(
+            "LV-CHK-004",
+            "evt:b",
+            "evt:b references merged npc:dukey; resolves to npc:duke",
+            "npc:dukey",
+            severity="info",
+        ),
+    ]
+
+
+NO_POINT = (
+    "npc:duke is {status} but has no live state_change with world time;"
+    " its appearances are unchecked"
+)
+
+
+def test_001_info_when_there_is_no_reference_point(tmp_path):
+    """Q1 = B: one info on the smallest qualifying edge, whatever its world time."""
+    events = [
+        appears("evt:a", 10, "mentioned"),  # exempt role: does not qualify
+        appears("evt:b", 50),
+        appears("evt:c", 60),
+        appears("evt:z", 70, kind="rumor"),  # exempt kind: does not qualify
+    ]
+    found = checks_of(tmp_path, duke_entities(), events)
+    assert found == [
+        q("LV-CHK-001", "evt:b", NO_POINT.format(status="deceased"), DUKE, severity="info")
+    ]
+
+
+def test_001_info_is_triggered_by_a_state_change_without_world_time(tmp_path):
+    state = event("evt:a", 1, kind="state_change", incidences=[(DUKE, "subject")])
+    found = checks_of(tmp_path, duke_entities("retired"), [state])
+    assert found == [
+        q("LV-CHK-001", "evt:a", NO_POINT.format(status="retired"), DUKE, severity="info")
+    ]
+
+
+def test_001_info_is_triggered_when_the_duke_is_only_mentioned_in_a_state_change(tmp_path):
+    """The mentioned state_change sets no point, so the other appearance gets the info."""
+    mention = event(
+        "evt:a", 1, kind="state_change", world=at(100), incidences=[(DUKE, "mentioned")]
+    )
+    found = checks_of(tmp_path, duke_entities(), [mention, appears("evt:b", 150)])
+    assert found == [
+        q("LV-CHK-001", "evt:b", NO_POINT.format(status="deceased"), DUKE, severity="info")
+    ]
+
+
+def test_001_info_is_silent_without_a_qualifying_appearance(tmp_path):
+    events = [
+        appears("evt:a", 10, "mentioned"),
+        appears("evt:b", 20, "corpse"),
+        appears("evt:c", 30, kind="rumor"),
+        appears("evt:d", 40, status="quarantined"),
+    ]
+    assert checks_of(tmp_path, duke_entities(), events) == []
+    assert checks_of(tmp_path / "none", duke_entities(), []) == []
+
+
+def test_001_a_reference_point_on_another_calendar_silences_the_info(tmp_path):
+    state = event(
+        "evt:a",
+        1,
+        kind="state_change",
+        world=at(100, calendar="Other"),
+        incidences=[(DUKE, "subject")],
+    )
+    found = checks_of(tmp_path, duke_entities(), [state, appears("evt:b", 150)])
+    assert found == []
+
+
+# --- T3: LV-CHK-003 ---------------------------------------------------------------------------
+
+SWORD = "item:sword"
+
+
+def sword_entities(**extra):
+    return [
+        entity(SWORD, "Sword", kind="item", **extra),
+        entity("npc:a", "Alder"),
+        entity("npc:b", "Birch"),
+    ]
+
+
+def holds(edge_id, rec, owner, start, end=None, *, item=SWORD, calendar="Reckoning", **extra):
+    """An edge in which ``owner`` owns ``item`` over [start, end] (an instant without end)."""
+    world = at(start, end, calendar)
+    return event(
+        edge_id, rec, world=world, incidences=[(item, "object"), (owner, "owner")], **extra
+    )
+
+
+def clash(older, o1, s1, e1, newer, o2, s2, e2, item=SWORD):
+    summary = f"{item} owned by {o1} in {older} [{s1},{e1}] and {o2} in {newer} [{s2},{e2}]"
+    return q("LV-CHK-003", newer, summary, item)
+
+
+def test_003_two_owners_over_overlapping_intervals_fire_on_the_newer_edge(tmp_path):
+    events = [holds("evt:a", 1, "npc:a", 100, 199), holds("evt:b", 2, "npc:b", 150, 260)]
+    found = checks_of(tmp_path, sword_entities(), events)
+    assert found == [clash("evt:a", "npc:a", 100, 199, "evt:b", "npc:b", 150, 260)]
+
+
+def test_003_the_newer_edge_is_the_higher_session_then_the_higher_id(tmp_path):
+    by_session = [holds("evt:a", 5, "npc:a", 100, 199), holds("evt:b", 2, "npc:b", 150, 260)]
+    found = checks_of(tmp_path / "s", sword_entities(), by_session)
+    assert found == [clash("evt:b", "npc:b", 150, 260, "evt:a", "npc:a", 100, 199)]
+    by_id = [holds("evt:a", 3, "npc:a", 100, 199), holds("evt:b", 3, "npc:b", 150, 260)]
+    found = checks_of(tmp_path / "i", sword_entities(), by_id)
+    assert found == [clash("evt:a", "npc:a", 100, 199, "evt:b", "npc:b", 150, 260)]
+
+
+def test_003_two_owners_in_one_edge_collide_on_that_edge(tmp_path):
+    both = event(
+        "evt:a",
+        1,
+        world=at(100, 199),
+        incidences=[(SWORD, "object"), ("npc:a", "owner"), ("npc:b", "owner")],
+    )
+    found = checks_of(tmp_path, sword_entities(), [both])
+    assert found == [clash("evt:a", "npc:a", 100, 199, "evt:a", "npc:b", 100, 199)]
+
+
+def test_003_equal_instants_collide_and_an_instant_inside_an_interval_collides(tmp_path):
+    same = [holds("evt:a", 1, "npc:a", 100), holds("evt:b", 2, "npc:b", 100)]
+    found = checks_of(tmp_path / "x", sword_entities(), same)
+    assert found == [clash("evt:a", "npc:a", 100, 100, "evt:b", "npc:b", 100, 100)]
+    inside = [holds("evt:a", 1, "npc:a", 100, 199), holds("evt:b", 2, "npc:b", 150)]
+    found = checks_of(tmp_path / "y", sword_entities(), inside)
+    assert found == [clash("evt:a", "npc:a", 100, 199, "evt:b", "npc:b", 150, 150)]
+
+
+def test_003_three_owners_give_one_conflict_per_overlapping_pair(tmp_path):
+    entities = sword_entities() + [entity("npc:c", "Cedar")]
+    events = [
+        holds("evt:a", 1, "npc:a", 100, 199),
+        holds("evt:b", 2, "npc:b", 150, 160),
+        holds("evt:c", 3, "npc:c", 155, 300),
+    ]
+    found = checks_of(tmp_path, entities, events)
+    assert found == [
+        clash("evt:a", "npc:a", 100, 199, "evt:b", "npc:b", 150, 160),
+        clash("evt:a", "npc:a", 100, 199, "evt:c", "npc:c", 155, 300),
+        clash("evt:b", "npc:b", 150, 160, "evt:c", "npc:c", 155, 300),
+    ]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [{"tags": ["non_unique"]}, {"status": "destroyed"}, {"status": "consumed"}],
+    ids=["non_unique", "destroyed", "consumed"],
+)
+def test_003_exempt_items_are_silent(tmp_path, extra):
+    events = [holds("evt:a", 1, "npc:a", 100, 199), holds("evt:b", 2, "npc:b", 150, 260)]
+    assert checks_of(tmp_path, sword_entities(**extra), events) == []
+
+
+def test_003_touching_intervals_do_not_collide(tmp_path):
+    events = [holds("evt:a", 1, "npc:a", 100, 199), holds("evt:b", 2, "npc:b", 200, 260)]
+    assert checks_of(tmp_path, sword_entities(), events) == []
+
+
+def test_003_two_instants_at_different_starts_do_not_collide(tmp_path):
+    """Q2 = A: an acquisition without world_end is one instant, not open-ended."""
+    events = [holds("evt:a", 1, "npc:a", 100), holds("evt:b", 2, "npc:b", 200)]
+    assert checks_of(tmp_path, sword_entities(), events) == []
+
+
+def test_003_the_same_owner_twice_is_silent(tmp_path):
+    events = [holds("evt:a", 1, "npc:a", 100, 199), holds("evt:b", 2, "npc:a", 150, 260)]
+    assert checks_of(tmp_path, sword_entities(), events) == []
+
+
+def test_003_different_calendars_do_not_collide(tmp_path):
+    events = [
+        holds("evt:a", 1, "npc:a", 100, 199),
+        holds("evt:b", 2, "npc:b", 150, 260, calendar="Other"),
+    ]
+    assert checks_of(tmp_path, sword_entities(), events) == []
+
+
+def test_003_a_superseded_older_claim_is_not_a_claim(tmp_path):
+    """The amendment retires evt:a, so evt:b's overlapping claim stands alone."""
+    events = [
+        holds("evt:a", 1, "npc:a", 100, 199),
+        event("evt:am", 3, kind="amendment", supersedes="evt:a"),
+        holds("evt:b", 2, "npc:b", 150, 260),
+    ]
+    assert checks_of(tmp_path, sword_entities(), events) == []
+
+
+def test_003_quarantined_claims_and_missing_world_time_are_silent(tmp_path):
+    events = [
+        holds("evt:a", 1, "npc:a", 100, 199),
+        holds("evt:b", 2, "npc:b", 150, 260, status="quarantined"),
+        event("evt:c", 3, incidences=[(SWORD, "object"), ("npc:b", "owner")]),
+    ]
+    assert checks_of(tmp_path, sword_entities(), events) == []
+
+
+def test_003_an_edge_whose_end_precedes_its_start_is_skipped(tmp_path):
+    events = [holds("evt:a", 1, "npc:a", 200, 100), holds("evt:b", 2, "npc:b", 150, 160)]
+    assert checks_of(tmp_path, sword_entities(), events) == []
+
+
+def test_003_only_items_are_checked(tmp_path):
+    entities = [entity(SWORD, "Sword", kind="weapon"), entity("npc:a", "A"), entity("npc:b", "B")]
+    events = [holds("evt:a", 1, "npc:a", 100, 199), holds("evt:b", 2, "npc:b", 150, 260)]
+    assert checks_of(tmp_path, entities, events) == []
+
+
+def test_003_an_item_split_across_a_merged_id_collides(tmp_path):
+    entities = sword_entities() + [
+        entity("item:blade", "Blade", kind="item", status="merged", merged_into=SWORD)
+    ]
+    events = [
+        holds("evt:a", 1, "npc:a", 100, 199),
+        holds("evt:b", 2, "npc:b", 150, 260, item="item:blade"),
+    ]
+    found = checks_of(tmp_path, entities, events)
+    assert found == [
+        clash("evt:a", "npc:a", 100, 199, "evt:b", "npc:b", 150, 260),
+        q(
+            "LV-CHK-004",
+            "evt:b",
+            "evt:b references merged item:blade; resolves to item:sword",
+            "item:blade",
+            severity="info",
+        ),
+    ]

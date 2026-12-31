@@ -22,6 +22,11 @@ _RULE_ID = re.compile(r"LV-CHK-00[1-6]")
 _SEVERITIES = ("info", "warn", "quarantine")
 _PROVISIONAL = "provisional"
 _CONFIDENCE_FLOOR = 0.85
+_GONE = ("deceased", "retired")  # statuses LV-CHK-001 watches
+_EXEMPT_ROLES = frozenset({"flashback", "corpse", "memory", "undead", "mentioned"})
+_EXEMPT_KINDS = frozenset({"rumor", "amendment", "retraction"})
+_UNIQUE_EXEMPT_STATUSES = ("destroyed", "consumed")
+_NON_UNIQUE = "non_unique"
 
 
 @dataclass(frozen=True)
@@ -266,9 +271,67 @@ def _conflict(
 # --- the rules --------------------------------------------------------------------------------
 
 
+def _resolved_roles(index: _Index, edge_id: str) -> dict[str, set[str]]:
+    """The roles each incident entity holds on an edge, ids resolved through merges (D7a).
+
+    A broken chain or a missing id is left as it is: LV-CHK-004 reports it.
+    """
+    roles: dict[str, set[str]] = {}
+    for entity_id, role in index.incidences.get(edge_id, ()):
+        kind, where = _resolve(entity_id, index.entities)
+        roles.setdefault(where if kind == "ok" else entity_id, set()).add(role)
+    return roles
+
+
+def _calendar_label(calendar: str | None) -> str:
+    return "-" if calendar is None else calendar
+
+
 def _chk_001(index: _Index) -> list[Conflict]:
-    """LV-CHK-001, lifecycle conflicts. Not built yet."""
-    return []
+    """LV-CHK-001: a deceased or retired entity appears after its last state change (D2, Q1 = B).
+
+    The reference point of X on a calendar is the latest ``world_start`` over live
+    ``state_change`` edges with world time on which X holds a non-exempt role. Only edges with
+    world time on the same calendar are compared; the ``info`` case covers an X with no
+    reference point anywhere but at least one live, non-exempt appearance.
+    """
+    live = sorted(_live_edges(index.edges))
+    # X -> [(edge id, kind, calendar, start, has a non-exempt role)] over live edges.
+    watched: dict[str, list[tuple[str, str, str | None, int | None]]] = {}
+    for edge_id in live:
+        e = index.edges[edge_id]
+        for x, roles in _resolved_roles(index, edge_id).items():
+            entity = index.entities.get(x)
+            if entity is None or entity.status not in _GONE or roles <= _EXEMPT_ROLES:
+                continue
+            watched.setdefault(x, []).append((edge_id, e.kind, e.calendar, e.start))
+
+    found: list[Conflict] = []
+    for x in sorted(watched):
+        status = index.entities[x].status
+        reference: dict[str | None, int] = {}
+        for _edge_id, kind, calendar, start in watched[x]:
+            if kind == "state_change" and start is not None:
+                reference[calendar] = max(start, reference.get(calendar, start))
+        if not reference:
+            appearances = [edge_id for edge_id, kind, *_ in watched[x] if kind not in _EXEMPT_KINDS]
+            if appearances:
+                summary = (
+                    f"{x} is {status} but has no live state_change with world time;"
+                    " its appearances are unchecked"
+                )
+                found.append(_conflict("LV-CHK-001", "info", min(appearances), summary, x))
+            continue
+        for edge_id, kind, calendar, start in watched[x]:
+            if kind in _EXEMPT_KINDS or start is None or calendar not in reference:
+                continue
+            if start > reference[calendar]:
+                summary = (
+                    f"{x} is {status} (since world {reference[calendar]} on"
+                    f" {_calendar_label(calendar)}) but appears in {edge_id} at world {start}"
+                )
+                found.append(_conflict("LV-CHK-001", "quarantine", edge_id, summary, x))
+    return found
 
 
 def _cycles(edges: dict[str, _Edge]) -> list[list[str]]:
@@ -327,8 +390,54 @@ def _chk_002(index: _Index) -> list[Conflict]:
 
 
 def _chk_003(index: _Index) -> list[Conflict]:
-    """LV-CHK-003, unique item ownership. Not built yet."""
-    return []
+    """LV-CHK-003: one unique item owned by two owners over overlapping world time (D3-D6).
+
+    A claim is a live edge with ``world_start``, an ``owner`` incidence and an ``item`` entity,
+    over the closed interval ``[start, end]``; an absent end is the instant ``[start, start]``
+    (Q2 = A) and ``end < start`` is skipped. Claims group by (item, calendar), and each
+    overlapping pair of distinct owners is reported once per (item, newer edge, older edge).
+    """
+    claims: dict[tuple[str, str | None], list[tuple[tuple[int, str], str, int, int]]] = {}
+    for edge_id in sorted(_live_edges(index.edges)):
+        e = index.edges[edge_id]
+        if e.start is None:
+            continue
+        end = e.start if e.end is None else e.end
+        if end < e.start:
+            continue
+        roles = _resolved_roles(index, edge_id)
+        owners = sorted(x for x, r in roles.items() if "owner" in r)
+        for item in sorted(roles):
+            row = index.entities.get(item)
+            if row is None or row.type != "item":
+                continue
+            if _NON_UNIQUE in row.tags or row.status in _UNIQUE_EXEMPT_STATUSES:
+                continue
+            for owner in owners:
+                if owner != item:
+                    claim = ((e.session, edge_id), owner, e.start, end)
+                    claims.setdefault((item, e.calendar), []).append(claim)
+
+    found: list[Conflict] = []
+    for (item, _calendar), group in sorted(claims.items(), key=lambda kv: kv[0][0]):
+        group.sort()
+        seen: set[tuple[str, str]] = set()
+        for i, older in enumerate(group):
+            for newer in group[i + 1 :]:
+                (_, old_owner, old_start, old_end) = older
+                (_, new_owner, new_start, new_end) = newer
+                if old_owner == new_owner or old_start > new_end or new_start > old_end:
+                    continue
+                pair = (older[0][1], newer[0][1])
+                if pair in seen:
+                    continue
+                seen.add(pair)
+                summary = (
+                    f"{item} owned by {old_owner} in {pair[0]} [{old_start},{old_end}]"
+                    f" and {new_owner} in {pair[1]} [{new_start},{new_end}]"
+                )
+                found.append(_conflict("LV-CHK-003", "quarantine", pair[1], summary, item))
+    return found
 
 
 def _chk_004(index: _Index) -> list[Conflict]:

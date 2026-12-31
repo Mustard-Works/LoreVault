@@ -10,7 +10,7 @@ intent: "Implement LV-CHK-001 (Q1 = B reference point and info) and LV-CHK-003 (
 depends_on: [OPR.99.0.3.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_checks
 parent: lorevault
 hacf_touches: [src/lorevault/checks.py, tests/test_checks.py]
@@ -88,11 +88,11 @@ be a replan of this slice only.
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: `_chk_001`: resolved incidences per live edge, the reference points per (X,
+- [x] Task 1: `_chk_001`: resolved incidences per live edge, the reference points per (X,
   calendar), the `quarantine` pass, then the `info` pass.
-- [ ] Task 2: `_chk_003`: collect claims as (item, owner, edge, calendar, start, end), group them
+- [x] Task 2: `_chk_003`: collect claims as (item, owner, edge, calendar, start, end), group them
   by (item, calendar), pairwise overlap, and emit on the newer edge.
-- [ ] Task 3: Tests:
+- [x] Task 3: Tests:
   - T1: every US1 case, including handoff acceptance 2's `flashback`;
   - T3: every US3 case, including handoff acceptance 2's `non_unique`.
 
