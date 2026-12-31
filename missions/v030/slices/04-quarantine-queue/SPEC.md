@@ -2,7 +2,7 @@
 id: OPR.99.0.3.4
 slice: 04-quarantine-queue
 mission: v030
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Implement append_quarantine_queue to the mission 5.5 contract: an idemp
 depends_on: [OPR.99.0.3.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: vault_checks
 parent: lorevault
 hacf_touches: [src/lorevault/checks.py, tests/test_checks.py]

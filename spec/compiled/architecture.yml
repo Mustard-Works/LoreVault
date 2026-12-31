@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
@@ -12,8 +12,10 @@ nodes:
     and get_timeline via __all__), schema.py, the record schema (see vault_schema),
     compiler.py, the vault compiler that turns a vault directory into a SQLite index
     (see vault_compiler), queries.py, the observer-scoped read layer on that index
-    (see vault_queries), and, from v0.3.0 slice 01, checks.py, the read-only consistency
-    checks over the index (see vault_checks; not yet exported from __init__).
+    (see vault_queries), and, from v0.3.0, checks.py, the read-only consistency checks
+    over the index plus append_quarantine_queue, the one writer, which appends quarantine
+    conflicts to the DM's Markdown queue file (see vault_checks; not yet exported
+    from __init__).
   inputs: []
   outputs: []
   edges:
@@ -23,9 +25,9 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.4
   review:
-    reviewed_at: '2026-12-31T21:18:15+00:00'
-    reviewed_by: audit:OPR.99.0.3.3
-    summary: reviewed; nothing patched
+    reviewed_at: '2026-12-31T21:24:52+00:00'
+    reviewed_by: audit:OPR.99.0.3.4
+    summary: patched description
 - id: package_scaffold
   dimension: Module
   status: clean
@@ -252,26 +254,30 @@ nodes:
     summary: reviewed; nothing patched
 - id: vault_checks
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_checks.py
   description: >-
-    Read-only consistency checks over the compiled index. src/lorevault/checks.py
-    (imports only sqlite3, dataclasses, typing, json, re so far) gives the frozen
-    Conflict dataclass (rule_id, severity, event_id, summary, entity_id), run_all_checks(conn)
+    Consistency checks over the compiled index and the quarantine queue writer. src/lorevault/checks.py
+    (imports only the mission v030 5.1 set: sqlite3, dataclasses, typing, datetime,
+    fcntl, hashlib, os, pathlib, re, secrets, json, yaml) gives the frozen Conflict
+    dataclass (rule_id, severity, event_id, summary, entity_id), run_all_checks(conn)
     sorted by (rule_id, event_id, entity_id or empty, summary) with exact duplicates
-    removed, a fresh-cursor read path over five tables (bytes decoded as UTF-8; connection
-    untouched), the live-edge set, the merge resolver and _resolved_roles (D7a), and
-    rules LV-CHK-001 (deceased/retired lifecycle: per-calendar reference point from
-    live state_change edges, quarantine after it, Q1 = B info with no reference point),
-    LV-CHK-002, LV-CHK-003 (unique item ownership: closed intervals, absent end =
-    instant, conflict on the newer edge; non_unique/destroyed/consumed exempt), LV-CHK-004,
-    LV-CHK-005 (epistemic guard for observers exactly party and public on live edges:
-    _citations indexes live-edge observations' about per (observer, entity); D8 warns
-    when a withheld candidate's name or alias appears casefolded as a whole term in
-    the projection, D9 warns on an about entity with no strictly earlier citation
-    and no introduced role) and LV-CHK-006. tests/test_checks.py covers T1, T2, T3,
-    T4, T5, T6, T9 (the pinned sample-vault list) and T10.
+    removed, a fresh-cursor read path over five tables (connection untouched), the
+    live-edge set, the merge resolver and _resolved_roles (D7a), and rules LV-CHK-001
+    (deceased/retired lifecycle), LV-CHK-002 (supersedes structure), LV-CHK-003 (unique
+    item ownership over closed intervals), LV-CHK-004 (dangling/merged ids), LV-CHK-005
+    (epistemic guard, D8/D9) and LV-CHK-006 (low confidence, provisional ids). append_quarantine_queue(queue_path,
+    conflicts) writes only severity quarantine (D13) as ```yaml lorevault-queue blocks
+    with eight keys in order, every value a one-line PyYAML double-quoted scalar except
+    a bare null entity_id; id = first 16 hex of SHA-256 over the identity fields joined
+    by \x1f (D14), skipped when already in the file; detected_at from the module clock
+    _utcnow (R66). It resolves the path with realpath, holds flock LOCK_EX on <target>.lock,
+    copies existing bytes verbatim, appends LF text in D12 order (header only on creation),
+    writes a same-directory temp file (fsync, existing mode or 0600), os.replace,
+    fsyncs the directory; nothing new writes nothing. A queue block that is unclosed,
+    unparseable, not a mapping or lacks a str id raises ValueError naming its fence
+    line. tests/test_checks.py covers T1-T10.
   inputs: []
   outputs: []
   edges:
@@ -283,6 +289,6 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.4
   review:
-    reviewed_at: '2026-12-31T21:18:15+00:00'
-    reviewed_by: audit:OPR.99.0.3.3
+    reviewed_at: '2026-12-31T21:24:52+00:00'
+    reviewed_by: audit:OPR.99.0.3.4
     summary: patched description

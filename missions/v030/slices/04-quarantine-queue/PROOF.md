@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/04-qa.md - qa PASS: PASS-PENDING-TESTS: read audit of 497e342..20bb903 plus python -I probe (118/118 writer checks, exit 0); pytest lease run and ruff UNVERIFIED, owed at release gate
+
 ## Residue / caveats
 
 - tests: not run (host lanes held to 01-04); pending. Task 6 and the three proof-contract items

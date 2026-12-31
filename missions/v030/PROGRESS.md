@@ -16,7 +16,7 @@
 | OPR.99.0.3.1 | 01-conflict-core | audited |  | 2026-12-31T21:07:03+00:00 audited |
 | OPR.99.0.3.2 | 02-world-time-rules | audited | OPR.99.0.3.1 | 2026-12-31T21:13:00+00:00 audited |
 | OPR.99.0.3.3 | 03-epistemic-guard | audited | OPR.99.0.3.2 | 2026-12-31T21:18:42+00:00 audited |
-| OPR.99.0.3.4 | 04-quarantine-queue | executed | OPR.99.0.3.1 | 2026-12-31T21:22:07+00:00 executed |
+| OPR.99.0.3.4 | 04-quarantine-queue | audited | OPR.99.0.3.1 | 2026-12-31T21:25:19+00:00 audited |
 | OPR.99.0.3.5 | 05-check-docs | compiled | OPR.99.0.3.3, OPR.99.0.3.4 | 2026-12-31T20:57:24+00:00 compiled |
 | OPR.99.0.3.6 | 06-release-gate | compiled | OPR.99.0.3.5 | 2026-12-31T20:57:25+00:00 compiled |
 <!-- END HACF GENERATED: slice-table -->
