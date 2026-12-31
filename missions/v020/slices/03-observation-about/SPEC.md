@@ -6,7 +6,7 @@ status: active
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
-intent: "Add an optional add-only about list of entity ids to observations, validated in schema.py, compiled into a new observation_about table, written on the sample vault's party observations and documented, with no v0.1.0 table, column or value changed (PROVISIONAL on Q2; dropped under Q2 = B)."
+intent: "Add an optional add-only about list of entity ids to observations, validated in schema.py, compiled into a new observation_about table, written on the sample vault's party observations and documented, with no v0.1.0 table, column or value changed."
 depends_on: [OPR.99.0.2.1]
 hacf_schema: 1
 hacf_type: MiniPRD
@@ -20,7 +20,7 @@ hacf_legacy_source: null
 hacf_legacy_order: null
 ---
 
-# MiniPRD: Observation `about` field (PROVISIONAL Q2)
+# MiniPRD: Observation `about` field
 
 ## Intent
 
@@ -33,8 +33,8 @@ US5
 ## 1. The Confidence Mandate
 
 **Score: 9/10.** The field rules, DDL, sample lines and test changes are pinned in mission
-§5.5.2 and §5.10 R30, R31, R38. **PROVISIONAL on Q2 = A.** Under **Q2 = B** this slice is dropped
-entirely and slice 04 no longer depends on it. Q1 does not touch it.
+§5.5.1 and §5.10 R30, R31, R38. **Q2 = A**, TJ's decision (12-31, mission §2, §5.10 R49): observations carry an optional
+`about` list. Q1 does not touch this slice.
 
 ## Mini-requirements
 
@@ -50,7 +50,7 @@ entirely and slice 04 no longer depends on it. Q1 does not touch it.
 3. R30: `tests/test_compiler.py`'s `TABLES`, `ORDER` (`observation_id, entity_id`) and `COLUMNS`
    gain `observation_about`, so `dump_tables` and the US7 object-set test accept it; no existing
    expected row of the four tables changes; the `"FOREIGN" not in` assertion stays.
-4. The sample vault's party observations gain exactly the `about` lists of mission §5.5.2; the
+4. The sample vault's party observations gain exactly the `about` lists of mission §5.5.1; the
    compiled `observation_about` rows for the sample vault are pinned by an exact-row test; no
    other value in the vault changes.
 5. `docs/schema.md` documents `about` (meaning: the entities this observer associates with the
@@ -93,7 +93,7 @@ entirely and slice 04 no longer depends on it. Q1 does not touch it.
 
 ## Source material
 
-- `missions/v020/SPEC.md` §2 (Q2), §5.5.2, §5.9 V2 and V5, §5.10 R30, R31, R38.
+- `missions/v020/SPEC.md` §2 (Q2), §5.5.1, §5.9 V2 and V5, §5.10 R30, R31, R38.
 - `docs/schema.md`; `src/lorevault/schema.py` (`_parse_incidences`); `tests/test_compiler.py:18-25, 342-377`.
 
 ## Intent visual
@@ -102,8 +102,8 @@ N/A (non-visual slice).
 
 ## Status
 
-- compiled (PROVISIONAL on Q2 = A; dropped under Q2 = B)
+- compiled
 
 ## Dependencies
 
-- OPR.99.0.2.1 (slice 01: the strict int resolver in the same `schema.py` and `docs/schema.md`). `[Q2]` Dropped entirely under Q2 = B.
+- OPR.99.0.2.1 (slice 01: the strict int resolver in the same `schema.py` and `docs/schema.md`).

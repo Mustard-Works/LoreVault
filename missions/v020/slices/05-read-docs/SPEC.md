@@ -6,7 +6,7 @@ status: active
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
-intent: "Write docs/queries.md as the read-side contract and update the README, roadmap, CHANGELOG, Living Master Plan and the package version to 0.2.0, recording every deviation from the handoff (PROVISIONAL on Q1, Q2 wording)."
+intent: "Write docs/queries.md as the read-side contract and update the README, roadmap, CHANGELOG, Living Master Plan and the package version to 0.2.0, recording every deviation from the handoff."
 depends_on: [OPR.99.0.2.4]
 hacf_schema: 1
 hacf_type: MiniPRD
@@ -20,7 +20,7 @@ hacf_legacy_source: null
 hacf_legacy_order: null
 ---
 
-# MiniPRD: Read-side docs and version 0.2.0 (PROVISIONAL Q1, Q2 wording)
+# MiniPRD: Read-side docs and version 0.2.0
 
 ## Intent
 
@@ -32,10 +32,8 @@ US9
 
 ## 1. The Confidence Mandate
 
-**Score: 9/10.** Content is fixed by mission §5.4, §5.5, §5.9 and §5.10. **PROVISIONAL on wording
-only:** under **Q1 = B** the dm section describes the dm as an observer with canon-row keys; under
-**Q2 = B** the `about` sections go, the non-dm entity-history refusal is documented, and the Living
-Master Plan records the linkage question as **blocking** for v0.5.0 (R46).
+**Score: 9/10.** Content is fixed by mission §2, §5.4, §5.5, §5.9 and §5.10, including TJ's
+Q1 = A and Q2 = A (12-31, R49): the docs describe the dm canon view and the `about` linkage.
 
 ## Mini-requirements
 
@@ -43,7 +41,7 @@ Master Plan records the linkage question as **blocking** for v0.5.0 (R46).
    R42) and that the firewall is not authorization (R37). It also holds: the three signatures and
    argument rules; the observer and canon row keys (§5.4); `null` dm fields mean "no dm observation
    visible" (R45); the event fields every observer sees and the authoring rule (R28);
-   `as_of_session` meaning (R32); entity history as current belief (R39) `[Q2]`; exact-match
+   `as_of_session` meaning (R32); entity history as current belief (R39) (TJ: Q2 = A); exact-match
    observers, no inheritance from `party`, `"DM"`/`"gm"` are ordinary observers, and `retracted`
    hidden deliberately (R46); the SQLite 3.25 floor and factory handling (R33, R35).
 2. `CHANGELOG.md` `## [0.2.0]` lists the features and the deviations V1-V6 and R25; the R25 line
@@ -90,7 +88,7 @@ N/A (non-visual slice).
 
 ## Status
 
-- compiled (PROVISIONAL on Q1 = A, Q2 = A, wording only)
+- compiled
 
 ## Dependencies
 

@@ -6,7 +6,7 @@ status: active
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
-intent: "Add get_entity_history (incidences for the dm, the winning observation's about list for every other observer) and get_timeline with a validated order key on slice 02's read paths, and extend the canary sweep to all three functions (PROVISIONAL on Q1, Q2)."
+intent: "Add get_entity_history (incidences for the dm, the winning observation's about list for every other observer) and get_timeline with a validated order key on slice 02's read paths, and extend the canary sweep to all three functions."
 depends_on: [OPR.99.0.2.2, OPR.99.0.2.3]
 hacf_schema: 1
 hacf_type: MiniPRD
@@ -20,7 +20,7 @@ hacf_legacy_source: null
 hacf_legacy_order: null
 ---
 
-# MiniPRD: Entity history and timeline (PROVISIONAL Q1, Q2)
+# MiniPRD: Entity history and timeline
 
 ## Intent
 
@@ -32,21 +32,17 @@ US3, US5, US6, US7
 
 ## 1. The Confidence Mandate
 
-**Score: 9/10.** Contracts are pinned in mission §2.1, §5.4 and §5.5. **PROVISIONAL:**
+**Score: 9/10.** Contracts are pinned in mission §2.1, §5.4 and §5.5. TJ's decision (12-31, mission §2, §5.10 R49):
 
-- **Q2 = A.** A non-dm history reads `observation_about` for the winning observation. Under
-  **Q2 = B**: a non-dm call raises `ValueError("entity history for a non-dm observer needs
-  observations that name their entities; see v0.5.0")`, US5's non-dm acceptance is that
-  refusal, and this slice no longer depends on slice 03.
-- **Q1 = A.** The dm history covers every visible edge. Under **Q1 = B** it covers only edges with
-  a winning dm observation (slice 02's inner join); the dm still follows `incidences`.
+- **Q2 = A.** A non-dm history reads `observation_about` for the winning observation only.
+- **Q1 = A.** The dm history covers every visible edge and follows `incidences`.
 
 ## Mini-requirements
 
-1. US5 `[Q2]`: on the sample vault, `party`'s history of `npc:lord_vance` is `[]` at 12 and holds
+1. US5 (TJ: Q2 = A): on the sample vault, `party`'s history of `npc:lord_vance` is `[]` at 12 and holds
    `evt:duke_poisoned` at 14; of `faction:rival_faction`, holds it at 12 and is `[]` at 14
    (current belief, R39); observer-view rows have the observer-row keys and no `roles`.
-2. US5 (dm) `[Q1]`: `dm`'s history of `npc:lord_vance` at 12 holds `evt:duke_poisoned` as a canon
+2. US5 (dm) (TJ: Q1 = A): `dm`'s history of `npc:lord_vance` at 12 holds `evt:duke_poisoned` as a canon
    row plus `roles == ["poisoner"]`; an entity with two roles on one edge lists both, sorted.
 3. US6: `get_timeline` returns the same edge set as `what_does_observer_know` for the same
    arguments; `order_by="world_start"` puts `null` world times last and breaks ties by
@@ -72,7 +68,7 @@ US3, US5, US6, US7
   include_quarantined=False)` on the slice-02 paths.
 - [ ] Task 3: `get_entity_history(conn, entity_id, observer_id, as_of_session, *,
   include_quarantined=False)`: canon view filters on `incidences.entity_id` and adds `roles`;
-  observer view `[Q2]` joins the winning observation (`rn = 1`) to `observation_about`.
+  observer view (TJ: Q2 = A) joins the winning observation (`rn = 1`) to `observation_about`.
 - [ ] Task 4: Export both in `src/lorevault/__init__.py` `__all__`.
 - [ ] Task 5: `tests/test_queries.py`: tests for requirements 1-7; extend the canary sweep.
 - [ ] Task 6: Run the whole `tests/` tree through the lease.
@@ -105,9 +101,9 @@ N/A (non-visual slice).
 
 ## Status
 
-- compiled (PROVISIONAL on Q1 = A, Q2 = A)
+- compiled
 
 ## Dependencies
 
 - OPR.99.0.2.2 (slice 02: the read paths, validation and the canary vault builder).
-- OPR.99.0.2.3 (slice 03: `observation_about`) `[Q2]`; under Q2 = B this dependency is removed.
+- OPR.99.0.2.3 (slice 03: `observation_about`).

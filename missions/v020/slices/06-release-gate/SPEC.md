@@ -33,9 +33,7 @@ US9
 ## 1. The Confidence Mandate
 
 **Score: 9/10.** Every gate item is a named command with an exit code (mission §5.8). Not affected
-by Q1 or Q2, except that under Q2 = B there is no sample-vault change for item 5 to see. The gate
-runs only after TJ's answers are in and any replan is built; it never runs on a provisional build
-if TJ answered B.
+by Q1 or Q2 (TJ answered both A, 12-31).
 
 ## Mini-requirements
 

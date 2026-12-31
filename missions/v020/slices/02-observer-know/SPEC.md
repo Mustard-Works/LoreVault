@@ -6,7 +6,7 @@ status: active
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
-intent: "Build queries.py's observer and canon read paths and what_does_observer_know with validation, the call-time SQLite guard and connection hygiene, proven by the handoff gates and a canary sweep (PROVISIONAL on Q1)."
+intent: "Build queries.py's observer and canon read paths and what_does_observer_know with validation, the call-time SQLite guard and connection hygiene, proven by the handoff gates and a canary sweep."
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
@@ -20,7 +20,7 @@ hacf_legacy_source: null
 hacf_legacy_order: null
 ---
 
-# MiniPRD: Observer and canon read paths (PROVISIONAL Q1)
+# MiniPRD: Observer and canon read paths
 
 ## Intent
 
@@ -33,10 +33,9 @@ US1, US2, US3, US4, US7, US8
 ## 1. The Confidence Mandate
 
 **Score: 9/10.** The CTE, row keys, validation and tests are pinned in mission §5.1, §5.4, §5.5 and
-§5.6. **PROVISIONAL on Q1 = A** (mission §2, §2.1): the canon path joins the dm CTE with `LEFT JOIN`.
-Under **Q1 = B** it becomes `JOIN` (dm sees only edges with a winning dm observation, dm projection
-fields never `null`) and test 3 asserts that instead; row keys, the observer path and every other
-test are unchanged. Q2 does not touch this slice.
+§5.6. **Q1 = A**, TJ's decision (12-31, mission §2, §5.10 R49): the canon path joins the dm CTE with `LEFT JOIN`, so the dm
+sees every visible edge, with `null` dm projection fields where it has no observation. Q2 does not
+touch this slice.
 
 ## Mini-requirements
 
@@ -50,7 +49,7 @@ test are unchanged. Q2 does not touch this slice.
 3. US3: on a `tmp_path` vault with one quarantined and one retracted edge (each with `party`, a
    faction and `dm` observations), the quarantined edge is absent by default and present with
    `include_quarantined=True` for all three observers; the retracted edge is absent either way.
-4. US4 `[Q1]`: `what_does_observer_know(conn, "dm", 12)` returns canon rows (§5.4 keys, in order)
+4. US4 (TJ: Q1 = A): `what_does_observer_know(conn, "dm", 12)` returns canon rows (§5.4 keys, in order)
    for every visible edge with `session_recorded <= 12`; `evt:harvest_feast` has `null`
    `known_from_session`, `certainty` and `projection`; `incidences` sorted by `(entity_id, role)`.
 5. Observer rows have exactly the §5.4 observer-row keys in order, with no `kind` (R28): an edge
@@ -72,7 +71,7 @@ test are unchanged. Q2 does not touch this slice.
   `_check_sqlite()` (call-time), `_check_observer()`, `_check_session()`.
 - [ ] Task 2: `_statuses(include_quarantined)` from two literals; the shared CTE text; the observer
   SQL string (CTE ⋈ `hyperedges` for status, `world_*`, `session_recorded` filter).
-- [ ] Task 3: the canon SQL string (`hyperedges` filtered, `LEFT JOIN` the dm CTE `[Q1]`) and a
+- [ ] Task 3: the canon SQL string (`hyperedges` filtered, `LEFT JOIN` the dm CTE (TJ: Q1 = A)) and a
   second `SELECT` on `incidences` for the returned edge ids, assembled in Python.
 - [ ] Task 4: `_rows(conn, sql, params)` on a fresh cursor with `row_factory = None`, decoding
   `bytes` as UTF-8; build dicts in §5.4 key order.
@@ -116,7 +115,7 @@ N/A (non-visual slice).
 
 ## Status
 
-- compiled (PROVISIONAL on Q1 = A)
+- compiled
 
 ## Dependencies
 

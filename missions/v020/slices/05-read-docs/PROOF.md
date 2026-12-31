@@ -1,4 +1,4 @@
-# PROOF - OPR.99.0.2.5 Read-side docs and version 0.2.0 (PROVISIONAL Q1, Q2 wording)
+# PROOF - OPR.99.0.2.5 Read-side docs and version 0.2.0
 
 > A slice is not done until this file maps every `## Proof contract` item of its SPEC.md to
 > evidence under `proof/`. Add each C1 artifact with `hyper_spec.py proof`, which writes the

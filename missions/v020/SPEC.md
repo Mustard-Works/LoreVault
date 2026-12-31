@@ -24,8 +24,9 @@ Add `lorevault.queries`: observer-scoped, point-in-time reads of the compiled SQ
 > `qitem-20261231184256-fdd5405a70887af3` (12-31): the pipeline stops at this compiled mission.
 > Nobody builds v0.2.0 until TJ or the lead says so.
 >
-> **PROVISIONAL on Q1 = A and Q2 = A** (TJ's answers pending; Q1 is with TJ, Q2 follows). §2 marks
-> exactly which slices and clauses each answer touches, so a B answer is a targeted replan.
+> **TJ's decisions (12-31): Q1 = A and Q2 = A**, the Recommended options this mission was compiled
+> on (lead row `qitem-20261231193624-47fcd16c33d7a270`; §2). Clauses tagged `(TJ: Q1 = A)` or
+> `(TJ: Q2 = A)` rest on them.
 
 Inputs (read-only): `docs/handoff/v0.2.0.md`, `docs/handoff/LoreVault_Master_Handoff.md`,
 `docs/handoff/v0.5.0.md` and `v1.0.0.md` (consumers only). Mediated from `spec/active/Draft_PRD.md`
@@ -50,7 +51,7 @@ those axes apart.
    `incidences`, `session_recorded`, `supersedes` or provenance, or any row of another observer
    (§5.4).
 3. Under Q2 = A, an add-only `about` list on observations, so a non-dm entity history never follows
-   the DM's `incidences` (§5.5.2).
+   the DM's `incidences` (§5.5.1).
 4. `tests/test_queries.py`: the handoff's four acceptance gates, a canary-token firewall sweep and
    the contract tests (§5.6).
 5. `docs/queries.md`, the read-side contract, as `docs/schema.md` is the write-side one.
@@ -70,31 +71,25 @@ accidental cross-observer reads among trusted callers; it is not authorization (
 ## 2. Confidence Mandate
 
 **Score: 9/10** for the build as compiled. The handoff fixes the signatures, the CTE and the gates;
-the red team's 15 findings are all ruled (§5.10). The remaining point is TJ's two open answers,
-which are isolated below and fully specified either way.
+the red team's 15 findings are all ruled (§5.10), and TJ answered both open questions (12-31).
 
-| # | Open (TJ) | Compiled as (PROVISIONAL) | Under the other answer |
+| # | Question | TJ's decision (12-31) | Verbatim |
 |---|---|---|---|
-| Q1 | What the `dm` view is | **A: canon view.** `dm` reads every visible-status edge with `session_recorded <= as_of_session` | **B:** `dm` reads only edges with a winning `dm` observation (§5.5.1 matrix). Touches slice 02 (inner join instead of left join, test 3), slice 04 (dm history edge set), slice 05 (wording). Row keys do not change. |
-| Q2 | How a non-dm observer is linked to an entity | **A: `about` list on observations** | **B:** slice 03 is dropped; slice 04's non-dm `get_entity_history` raises `ValueError` (§5.5.1) and US5 is pinned by that refusal; slice 05 drops the `about` docs and records the linkage question as **blocking** for v0.5.0. |
+| Q1 | What the `dm` view is | **A: canon view.** `dm` reads every visible-status edge with `session_recorded <= as_of_session` | "1. a" |
+| Q2 | How a non-dm observer is linked to an entity | **A: `about` list on observations**; non-dm entity history follows it only | "LoreVault: option A" |
 
-**Clauses marked `[Q1]` or `[Q2]`** below are the ones a B answer replaces; every other clause holds
-under any answer. Q2 = C (follow `incidences` for every observer) is rejected: it fails US5's
-session-12 Vance check by construction (red team agrees).
+Q2 = C (follow `incidences` for every observer) was rejected: it fails US5's session-12 Vance check
+by construction (red team agrees).
 
-### 2.1 The dm / non-dm matrix (RT-02)
+### 2.1 The dm / non-dm contract (RT-02; TJ's Q1 = A, Q2 = A)
 
-| Cell | dm: edge set | dm: rows | dm: entity history | non-dm: entity history |
-|---|---|---|---|---|
-| **Q1 = A, Q2 = A (compiled)** | every visible edge, `session_recorded <= s` | canon row (§5.4); dm projection fields `null` when no dm observation is visible | follows `incidences`; canon row + `roles` | edges whose winning observation's `about` names the entity; observer row |
-| Q1 = A, Q2 = B | as above | as above | as above | `ValueError` |
-| Q1 = B, Q2 = A | edges with a winning dm observation (and `session_recorded <= s`) | canon row keys; dm projection fields never `null` | follows `incidences` within that edge set; canon row + `roles` | as Q2 = A |
-| Q1 = B, Q2 = B | as Q1 = B | as Q1 = B | as Q1 = B | `ValueError` |
+| | edge set | rows | entity history |
+|---|---|---|---|
+| **dm** | every visible edge, `session_recorded <= s` | canon row (§5.4); dm projection fields `null` when no dm observation is visible | follows `incidences`; canon row + `roles` |
+| **non-dm** | edges with a winning observation of that observer (§5.1) | observer row (§5.4) | edges whose winning observation's `about` names the entity; observer row |
 
-The dm row keys are the same in every cell, so one SQL string per path serves both Q1 answers; Q1
-only switches the canon path's join to the dm CTE between `LEFT JOIN` (A) and `JOIN` (B). The dm
-never follows `about` (its view is the DM's truth, so `incidences` leaks nothing to it); a `dm`
-observation may carry `about`, which is stored and unused in v0.2.0.
+The dm never follows `about` (its view is the DM's truth, so `incidences` leaks nothing to it); a
+`dm` observation may carry `about`, which is stored and unused in v0.2.0.
 
 ### Decided (Draft D1-D6 as amended by the red team)
 
@@ -106,7 +101,7 @@ observation may carry `about`, which is stored and unused in v0.2.0.
 - **D4.** Status has no session axis: a retraction at session 15 changes the session-12 answer for
   every observer. `docs/queries.md` says so on its first screen (R42).
 - **D5.** `supersedes` is returned on canon rows, never followed (v0.3.0, `LV-CHK-002`).
-- **D6.** The sample vault stays as v0.1.0 shipped it, except Q2 = A's `about` lines `[Q2]`. Every
+- **D6.** The sample vault stays as v0.1.0 shipped it, except Q2 = A's `about` lines. Every
   other case is built in `tmp_path` from team-invented records.
 
 ## 3. Scope
@@ -119,7 +114,7 @@ observation may carry `about`, which is stored and unused in v0.2.0.
 - `src/lorevault/__init__.py`: export the three functions in `__all__`; `__version__ = "0.2.0"`
   (slice 05).
 - `tests/test_queries.py` (§5.6).
-- `[Q2]` `src/lorevault/schema.py` (`about`), `src/lorevault/compiler.py` (`observation_about`),
+- (TJ: Q2 = A) `src/lorevault/schema.py` (`about`), `src/lorevault/compiler.py` (`observation_about`),
   `docs/schema.md`, the sample vault's party observations, `tests/test_schema.py`,
   `tests/test_compiler.py` (including the widened object-set test, R30).
 - `docs/queries.md`; `README.md` feature and roadmap lines; `docs/ROADMAP.md`; `CHANGELOG.md`
@@ -143,8 +138,8 @@ observation may carry `about`, which is stored and unused in v0.2.0.
 - **US1** As a recap agent, I want what the party knew at session 12 so that a recap cannot spoil the session-14 reveal. *Acceptance:* On the sample vault, `what_does_observer_know(conn, "party", 12)` returns `evt:duke_poisoned` with `certainty == "suspected"` and a projection containing the faction `name` read from the compiled `entities` row of `faction:rival_faction` (the Ashen Hand, R25), and no string anywhere in the result contains `vance`, `pale chamberlain` or `lord_vance` (case-insensitive, recursive walk). (Handoff AC1.) P0.
 - **US2** As a recap agent, I want the latest knowledge to win so that later reveals replace earlier suspicions. *Acceptance:* `what_does_observer_know(conn, "party", 14)` returns `evt:duke_poisoned` with `certainty == "certain"` and a projection naming Lord Vance; no row carries the session-12 projection. A later observation that lowers certainty still wins. (Handoff AC2.) P0.
 - **US3** As a caller, I want quarantined events hidden unless I ask so that unvetted lore stays out of answers. *Acceptance:* For `party`, a faction and `dm`, and each function, a quarantined edge with a matching observation is absent by default and present with `include_quarantined=True`; a `retracted` edge is absent either way. (Handoff AC3.) P0.
-- **US4** As the DM, I want the DM view at a session so that I see the canon as it stood. `[Q1]` *Acceptance:* `what_does_observer_know(conn, "dm", 12)` returns every visible-status edge with `session_recorded <= 12` as canon rows, with dm projection fields filled where a dm observation is visible and `null` where not (`evt:harvest_feast`). P0.
-- **US5** As a caller, I want one entity's history through an observer's eyes so that I can describe a character without leaking. `[Q2]` *Acceptance:* The party's history of `npc:lord_vance` is empty at 12 and holds `evt:duke_poisoned` at 14; of `faction:rival_faction`, holds it at 12 and is empty at 14 (current belief, R39); the dm history follows `incidences` and lists each role. P0.
+- **US4** As the DM, I want the DM view at a session so that I see the canon as it stood. (TJ: Q1 = A) *Acceptance:* `what_does_observer_know(conn, "dm", 12)` returns every visible-status edge with `session_recorded <= 12` as canon rows, with dm projection fields filled where a dm observation is visible and `null` where not (`evt:harvest_feast`). P0.
+- **US5** As a caller, I want one entity's history through an observer's eyes so that I can describe a character without leaking. (TJ: Q2 = A) *Acceptance:* The party's history of `npc:lord_vance` is empty at 12 and holds `evt:duke_poisoned` at 14; of `faction:rival_faction`, holds it at 12 and is empty at 14 (current belief, R39); the dm history follows `incidences` and lists each role. P0.
 - **US6** As a caller, I want a timeline in world order so that a recap reads in story order. *Acceptance:* `get_timeline` returns the same edge set as `what_does_observer_know` for the same arguments, ordered per §5.5; an `order_by` outside the allowed set raises `ValueError` and is never put into SQL text. P1.
 - **US7** As any caller, I want the firewall proven across the board. *Acceptance:* §5.6's canary sweep finds zero foreign canaries for every swept observer, session 0..20, function and quarantine setting, every swept observer is non-empty in at least one session, and every observer row has exactly §5.4's observer-row keys. P0.
 - **US8** As a caller, I want my connection left as I gave it and my results right whatever its factories. *Acceptance:* After any call, `conn.row_factory`, `conn.text_factory` and `conn.total_changes` are unchanged and `conn.in_transaction` is `False` if it was before; results are identical with `row_factory` = `None`, `sqlite3.Row` or a dict factory, and with `text_factory = bytes`. P1.
@@ -167,8 +162,7 @@ Two read paths, kept as separate SQL strings so neither can drift into the other
   `session_recorded <= ?` filter (R32). It never reads `summary`, `kind`, `supersedes`,
   `provenance_json`, `incidences` or another observer's observation.
 - **Canon path** (`observer_id == "dm"`): `hyperedges` filtered by status and
-  `session_recorded <= ?`, joined to the same CTE run for `"dm"` (`LEFT JOIN` under Q1 = A, `JOIN`
-  under Q1 = B `[Q1]`), plus `incidences` read in a second query and assembled in Python.
+  `session_recorded <= ?`, joined to the same CTE run for `"dm"` (`LEFT JOIN`, TJ: Q1 = A), plus `incidences` read in a second query and assembled in Python.
 
 The visibility mask, verbatim from the handoff and kept as the one shared CTE:
 
@@ -207,21 +201,21 @@ graph is `stale_index` (red team's `hyper_codegraph.py search`), so the radius r
 
 | Node | Change |
 |---|---|
-| `lorevault` (System, `src/lorevault/**`) | `queries.py` new; `__init__.py` exports; `[Q2]` `schema.py`, `compiler.py` |
+| `lorevault` (System, `src/lorevault/**`) | `queries.py` new; `__init__.py` exports; (TJ: Q2 = A) `schema.py`, `compiler.py` |
 | new Atomic `vault_queries` (`tests/test_queries.py`, `docs/queries.md`), `depends_on: vault_compiler` | new (written by `hyper_ledger.py` at audit, never by hand) |
-| `vault_schema` | slice 01: strict int resolver, `docs/schema.md` types and prefixes, `tests/test_schema.py`; `[Q2]` slice 03: `about` field |
-| `vault_compiler` `[Q2]` | `observation_about` table, sample-vault `about` lines, `tests/test_compiler.py` (object-set test widened, R30) |
+| `vault_schema` | slice 01: strict int resolver, `docs/schema.md` types and prefixes, `tests/test_schema.py`; (TJ: Q2 = A) slice 03: `about` field |
+| `vault_compiler` (TJ: Q2 = A) | `observation_about` table, sample-vault `about` lines, `tests/test_compiler.py` (object-set test widened, R30) |
 | `release_docs`, `package_scaffold` | version, README, ROADMAP, CHANGELOG, Living Master Plan, `tests/test_package.py` |
 
 ### 5.3 Execution checklist
 
-| # | Slice | Covers | Depends on | Changes under |
+| # | Slice | Covers | Depends on | Rests on |
 |---|---|---|---|---|
 | 01 | Strict decimal ints in `StrictLoader`; `docs/schema.md` prefix fix (v0.1.0 audit M1, L5; R48) | none (hardening) | none | none |
-| 02 | Observer and canon paths, `what_does_observer_know`, validation, canary sweep (one function) | US1, US2, US3, US4, US7, US8 | none | Q1 |
-| 03 | Observation `about`: schema, compiler table, sample vault, tests | US5 (linkage half) | 01 | Q2 (B drops it) |
-| 04 | `get_entity_history`, `get_timeline`, sweep extended to all three functions | US3, US5, US6, US7 | 02, 03 `[Q2]` | Q1, Q2 |
-| 05 | `docs/queries.md`, README, ROADMAP, CHANGELOG, Living Master Plan, version | US9 | 04 | Q1, Q2 (wording) |
+| 02 | Observer and canon paths, `what_does_observer_know`, validation, canary sweep (one function) | US1, US2, US3, US4, US7, US8 | none | Q1 = A |
+| 03 | Observation `about`: schema, compiler table, sample vault, tests | US5 (linkage half) | 01 | Q2 = A |
+| 04 | `get_entity_history`, `get_timeline`, sweep extended to all three functions | US3, US5, US6, US7 | 02, 03 | Q1 = A, Q2 = A |
+| 05 | `docs/queries.md`, README, ROADMAP, CHANGELOG, Living Master Plan, version | US9 | 04 | Q1 = A, Q2 = A (wording) |
 | 06 | Release gate | US9 | 05 | none |
 
 Slice 01 runs first: slice 03 edits the same `schema.py` and `docs/schema.md`. Slices 02 and 03
@@ -269,9 +263,8 @@ entity returns `[]` (ADR-0003: a dangling reference is data). Visibility means: 
   `entity_id` a non-empty `str`, else `ValueError` (no id-grammar check). Sorted as the timeline's
   default. Edge set and source per §2.1:
   - canon view: visible edges where `entity_id` is incident;
-  - observer view `[Q2]`: visible edges whose **winning** observation's `about` contains
-    `entity_id` (current belief, R39). Under Q2 = B: `ValueError("entity history for a non-dm
-    observer needs observations that name their entities; see v0.5.0")`.
+  - observer view (TJ: Q2 = A): visible edges whose **winning** observation's `about` contains
+    `entity_id` (current belief, R39).
 - `get_timeline(conn, observer_id, as_of_session, order_by="world_start", *,
   include_quarantined=False)`: the same edge set as `what_does_observer_know`. `order_by`:
   - `"world_start"`: `world_start` ascending with `null` last, then `world_end` (`null` last), then
@@ -281,12 +274,7 @@ entity returns `[]` (ADR-0003: a dangling reference is data). Visibility means: 
   The session key is `known_from_session`; on a canon row, `COALESCE(known_from_session,
   session_recorded)`. Anything else raises `ValueError` listing the two allowed values.
 
-#### 5.5.1 Q2 = B refusal and Q1 = B dm view
-
-See §2.1. Both are one-line switches in the compiled design; a replan rewrites the `[Q1]`/`[Q2]`
-clauses of slices 02-05 only.
-
-#### 5.5.2 The `about` field `[Q2]` (slice 03)
+#### 5.5.1 The `about` field (TJ: Q2 = A; slice 03)
 
 - Schema: an observation may carry `about`, a list of entity ids (ADR-0005 grammar, the same check
   as an incidence's `entity`). Absent and `[]` are equal. A duplicate entry is a `SchemaError`
@@ -316,9 +304,9 @@ Tests compile into `tmp_path` with `compile_vault` and never write `lorevault.db
 2. **Quarantine (US3):** a `tmp_path` vault (team-invented) holds one quarantined and one retracted
    edge, each with `party`, a faction and `dm` observations; every function × observer, with and
    without `include_quarantined`.
-3. **DM view (US4)** `[Q1]`: canon rows, `null` dm fields on `evt:harvest_feast`, `kind` and
+3. **DM view (US4)** (TJ: Q1 = A): canon rows, `null` dm fields on `evt:harvest_feast`, `kind` and
    `summary` present.
-4. **Entity history (US5)** `[Q2]`: the session-12/14 flip on `npc:lord_vance` and
+4. **Entity history (US5)** (TJ: Q2 = A): the session-12/14 flip on `npc:lord_vance` and
    `faction:rival_faction`; dm `roles`.
 5. **Ordering (US6):** `null` world times last; §5.5 tie-breaks; `order_by="world_start; DROP TABLE
    hyperedges"` raises `ValueError` and the table still exists.
@@ -379,11 +367,11 @@ come from the handoff's own text only. Tablehand stays unread.
 | # | Handoff text | This project | Source |
 |---|---|---|---|
 | R25 | AC1: "the `suspected` Zhentarim projection" | The `suspected` projection naming the invented **Ashen Hand** (`faction:rival_faction`). Every test, doc and gate says Ashen Hand; the handoff is not edited; the CHANGELOG records it without naming the published setting. | TJ 12-28, faction "B"; v010 R25; STORY-0004 |
-| V1 | One CTE for every observer | `dm` reads the canon path `[Q1]` | Q1 (provisional A) |
-| V2 | Files: `queries.py`, `test_queries.py` only | `about` field, `observation_about` table, sample-vault lines, schema and compiler tests `[Q2]` | Q2 (provisional A) |
+| V1 | One CTE for every observer | `dm` reads the canon path | Q1 = A (TJ 12-31) |
+| V2 | Files: `queries.py`, `test_queries.py` only | `about` field, `observation_about` table, sample-vault lines, schema and compiler tests | Q2 = A (TJ 12-31) |
 | V3 | `include_quarantined` on `what_does_observer_know` only | Also keyword-only on the other two, default `False`; the handoff's signature is unchanged | D2 |
 | V4 | (silent) | `docs/queries.md` added | §3 |
-| V5 | v0.1.0 US7: "exactly these objects" in `sqlite_master` | A fifth table, `observation_about`; the object-set test widened `[Q2]` | R30 |
+| V5 | v0.1.0 US7: "exactly these objects" in `sqlite_master` | A fifth table, `observation_about`; the object-set test widened | R30 |
 | V6 | (silent on row keys) | `kind` returned on canon rows only | R28 |
 
 ### 5.10 Trade-off log (resolve, 2026-12-31)
@@ -412,8 +400,9 @@ at `/hyper-lore-approve` or a replan. Numbering continues v010's log.
 | R43 | RT §5.3 | US7's proof split: slice 02 sweeps `what_does_observer_know`; slice 04 extends the sweep to the other two. |
 | R44 | RT §6 | Negative constraint reworded: never *return* the DM columns, never *read* `summary`, `kind`, `incidences`, `provenance_json`; status/session `WHERE` filters allowed. |
 | R45 | RT §5.4 | Canon row keeps `observer: "dm"`; `null` certainty means "no dm observation visible", documented and pinned in test 3. |
-| R46 | RT §2, §3 | `docs/queries.md` states the exact-match observer rule (no inheritance from `party`) and that `retracted` is hidden deliberately. Under Q2 = B, the Living Master Plan records the linkage question as blocking for v0.5.0. |
+| R46 | RT §2, §3 | `docs/queries.md` states the exact-match observer rule (no inheritance from `party`) and that `retracted` is hidden deliberately. |
 | R48 | Lead input: v0.1.0 audit M1, L5 | New first slice 01. `StrictLoader` gets its own int resolver `^[-+]?(0|[1-9][0-9]*)$` (the audit's; `+5` stays accepted, its value is unchanged), so `010`, `0x1F`, `0b11`, `1:30`, `1_000` fail as non-integers in every int field, `known_from_session` included; `yaml.SafeLoader` is untouched; the float resolver is left alone. `docs/schema.md` lists the handoff's prefixes (`location:`, not `loc:`). Answer-independent. |
+| R49 | TJ's answers (lead row `qitem-20261231193624-47fcd16c33d7a270`, 12-31) | Q1 = A (TJ: "1. a") and Q2 = A (TJ: "LoreVault: option A"), the options compiled. Provisional markers and the B-answer notes are removed; no scope or ruling changes. |
 | R47 | RT §5.6, §5.7 | The version guard is evaluated per call; slice 06's proof records the host SQLite version. |
 
 ## 6. Negative Constraints
@@ -446,7 +435,6 @@ at `/hyper-lore-approve` or a replan. Numbering continues v010's log.
 | Status has no time axis | D4, on the first screen of `docs/queries.md` (R42). |
 | Old system SQLite | 3.25 subset enforced by a source grep, call-time guard (R35, R47). |
 | A caller's connection factories change results | Fresh cursor, bytes decoded (R33), tested. |
-| TJ answers B to Q1 or Q2 | §2 and §2.1 isolate the change; a targeted replan of the `[Q1]`/`[Q2]` clauses. |
 | 3.11 itself untested | Same CHANGELOG line as v0.1.0; v1.0.0 owns the 3.11 run. |
 
 ## 8. Success Metrics
@@ -465,13 +453,13 @@ at `/hyper-lore-approve` or a replan. Numbering continues v010's log.
 | id | slice | intent |
 |---|---|---|
 | OPR.99.0.2.1 | slices/01-strict-ints | Make StrictLoader resolve only plain decimal integers so YAML 1.1 forms such as 010, 0x1F or 1:30 fail loudly in every int field, and correct docs/schema.md's id-prefix convention to the handoff's (v0.1.0 audit M1, L5). |
-| OPR.99.0.2.2 | slices/02-observer-know | Build queries.py's observer and canon read paths and what_does_observer_know with validation, the call-time SQLite guard and connection hygiene, proven by the handoff gates and a canary sweep (PROVISIONAL on Q1). |
-| OPR.99.0.2.3 | slices/03-observation-about | Add an optional add-only about list of entity ids to observations, validated in schema.py, compiled into a new observation_about table, written on the sample vault's party observations and documented, with no v0.1.0 table, column or value changed (PROVISIONAL on Q2; dropped under Q2 = B). |
-| OPR.99.0.2.4 | slices/04-history-timeline | Add get_entity_history (incidences for the dm, the winning observation's about list for every other observer) and get_timeline with a validated order key on slice 02's read paths, and extend the canary sweep to all three functions (PROVISIONAL on Q1, Q2). |
-| OPR.99.0.2.5 | slices/05-read-docs | Write docs/queries.md as the read-side contract and update the README, roadmap, CHANGELOG, Living Master Plan and the package version to 0.2.0, recording every deviation from the handoff (PROVISIONAL on Q1, Q2 wording). |
+| OPR.99.0.2.2 | slices/02-observer-know | Build queries.py's observer and canon read paths and what_does_observer_know with validation, the call-time SQLite guard and connection hygiene, proven by the handoff gates and a canary sweep. |
+| OPR.99.0.2.3 | slices/03-observation-about | Add an optional add-only about list of entity ids to observations, validated in schema.py, compiled into a new observation_about table, written on the sample vault's party observations and documented, with no v0.1.0 table, column or value changed. |
+| OPR.99.0.2.4 | slices/04-history-timeline | Add get_entity_history (incidences for the dm, the winning observation's about list for every other observer) and get_timeline with a validated order key on slice 02's read paths, and extend the canary sweep to all three functions. |
+| OPR.99.0.2.5 | slices/05-read-docs | Write docs/queries.md as the read-side contract and update the README, roadmap, CHANGELOG, Living Master Plan and the package version to 0.2.0, recording every deviation from the handoff. |
 | OPR.99.0.2.6 | slices/06-release-gate | Prove v0.2.0 on its release commit with the mission's release gate (whole suite, fresh install, licences unchanged, privacy scans, data guard, README check, published-name grep) before the lead tags and pushes. |
 <!-- END HACF GENERATED: slices -->
 
 ## Status
 
-- compiled (PROVISIONAL on Q1 = A, Q2 = A; see §2)
+- compiled (TJ's Q1 = A, Q2 = A, 12-31; see §2)

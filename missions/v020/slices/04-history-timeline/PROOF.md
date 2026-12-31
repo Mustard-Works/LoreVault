@@ -1,4 +1,4 @@
-# PROOF - OPR.99.0.2.4 Entity history and timeline (PROVISIONAL Q1, Q2)
+# PROOF - OPR.99.0.2.4 Entity history and timeline
 
 > A slice is not done until this file maps every `## Proof contract` item of its SPEC.md to
 > evidence under `proof/`. Add each C1 artifact with `hyper_spec.py proof`, which writes the
