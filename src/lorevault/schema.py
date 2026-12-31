@@ -131,6 +131,21 @@ class StrictLoader(yaml.SafeLoader):
         return super().construct_mapping(node, deep=deep)
 
 
+# Give StrictLoader its own resolver table (copying each list) so SafeLoader is untouched,
+# then drop YAML 1.1's int resolver (it reads 010 as 8, 0x1F as 31, 1:30 as 90) and add one
+# that accepts only plain decimal integers. Everything else that is not a plain decimal
+# integer stays a string, which _check_int then rejects at the field.
+StrictLoader.yaml_implicit_resolvers = {
+    first: [(tag, regexp) for tag, regexp in resolvers if tag != "tag:yaml.org,2002:int"]
+    for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+StrictLoader.add_implicit_resolver(
+    "tag:yaml.org,2002:int",
+    re.compile(r"^[-+]?(0|[1-9][0-9]*)$"),
+    list("-+0123456789"),
+)
+
+
 def load_record(text: str, path: str) -> dict[str, Any]:
     """Parse one file's text into its single top-level mapping.
 

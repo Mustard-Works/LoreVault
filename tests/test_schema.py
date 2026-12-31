@@ -134,6 +134,64 @@ def test_case2_wrong_type_or_range_event(over, field):
     fails(lambda: event(**over), field)
 
 
+# --- strict decimal integers (v0.1.0 audit M1) -------------------------------------------
+
+BAD_INT_FORMS = ["010", "012", "0x1F", "0b11", "0o17", "1:30", "1_000"]
+
+# (builder, override for a bare value, field the error must name)
+INT_FIELDS = [
+    ("entity", lambda v: {"created_session": v}, "created_session"),
+    ("event", lambda v: {"session_recorded": v}, "session_recorded"),
+    (
+        "event",
+        lambda v: {
+            "observations": f"[{{observer: x, known_from_session: {v}, certainty: c, projection: p}}]"
+        },
+        "observations[0].known_from_session",
+    ),
+    ("event", lambda v: {"world_time": f"{{start: {v}}}"}, "world_time.start"),
+    ("event", lambda v: {"world_time": f"{{start: 1, end: {v}}}"}, "world_time.end"),
+    ("entity", lambda v: {"provenance": f"{{line_range: [{v}, 3]}}"}, "provenance.line_range[0]"),
+    ("entity", lambda v: {"provenance": f"{{line_range: [1, {v}]}}"}, "provenance.line_range[1]"),
+]
+
+
+@pytest.mark.parametrize("form", BAD_INT_FORMS)
+@pytest.mark.parametrize(
+    ("kind", "over", "field"), INT_FIELDS, ids=[f[2] for f in INT_FIELDS]
+)
+def test_m1_non_decimal_int_forms_are_rejected_at_their_field(kind, over, field, form):
+    build = entity if kind == "entity" else event
+    err = fails(lambda: build(**over(form)), field)
+    assert "expected an integer" in err.message
+
+
+@pytest.mark.parametrize(
+    ("text", "value"),
+    [
+        ("0", 0),
+        ("7", 7),
+        ("-5", -5),
+        ("+5", 5),
+        ("-9223372036854775808", -(2**63)),
+        ("9223372036854775807", 2**63 - 1),
+    ],
+)
+def test_m1_plain_decimal_forms_keep_their_values(text, value):
+    assert event(world_time=f"{{start: {text}}}").world_time.start == value
+    if value >= 0:
+        assert entity(created_session=text).created_session == value
+        assert event(session_recorded=text).session_recorded == value
+
+
+def test_m1_safeloader_is_not_changed_by_strictloader():
+    import yaml
+
+    assert yaml.safe_load("010") == 8
+    assert yaml.safe_load("0x1F") == 31
+    assert yaml.load("010", Loader=schema.StrictLoader) == "010"
+
+
 def test_case2_bounds_are_inclusive():
     assert entity(created_session="0").created_session == 0
     assert entity(created_session=str(2**63 - 1)).created_session == 2**63 - 1

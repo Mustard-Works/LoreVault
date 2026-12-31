@@ -10,7 +10,7 @@ intent: "Make StrictLoader resolve only plain decimal integers so YAML 1.1 forms
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_schema
 parent: lorevault
 hacf_touches: [src/lorevault/schema.py, tests/test_schema.py, docs/schema.md]
@@ -59,14 +59,14 @@ changes; the sexagesimal float resolver is left as it is (out of scope: the only
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: In `schema.py`, give `StrictLoader` its own copy of `yaml_implicit_resolvers` (a
+- [x] Task 1: In `schema.py`, give `StrictLoader` its own copy of `yaml_implicit_resolvers` (a
   per-first-character dict of lists; copy each list) with every `tag:yaml.org,2002:int` entry
   removed, then `StrictLoader.add_implicit_resolver("tag:yaml.org,2002:int",
   re.compile(r"^[-+]?(0|[1-9][0-9]*)$"), list("-+0123456789"))`.
-- [ ] Task 2: `tests/test_schema.py`: a test parametrized over (int field × bad form) for
+- [x] Task 2: `tests/test_schema.py`: a test parametrized over (int field × bad form) for
   requirement 1, one over the accepted forms for requirement 2, and the `SafeLoader` isolation
   check for requirement 3.
-- [ ] Task 3: `docs/schema.md` edits for requirements 4 and 5.
+- [x] Task 3: `docs/schema.md` edits for requirements 4 and 5.
 - [ ] Task 4: Run the whole `tests/` tree through the host's heavy-job queue (lease).
 
 ## 4. The Negative Space (Constraints)

@@ -12,6 +12,7 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 ## Notes
 
 - 2026-12-31 - mission scaffolded.
+- 2026-12-31 [field-note] (agent:hyper-execute, slice OPR.99.0.2.1) tests: not run (host lanes held to 2027-01-04T05:08Z); pending. Checked by py_compile and a python import of StrictLoader only. Task 4 (lease run of tests/) left unticked. anchors: none
 
 ## Lore capture
 

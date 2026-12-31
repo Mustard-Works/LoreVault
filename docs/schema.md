@@ -34,7 +34,8 @@ short whatever the file holds.
 
 An id matches `^[a-z][a-z0-9_]*:[A-Za-z0-9_.:\-]+$`: a lowercase prefix, a colon, then ASCII
 letters, digits and `_ . : -`. It never contains `/`, `\`, whitespace or a control character.
-The prefix is a convention (`npc:`, `loc:`, `item:` and `evt:` for events), not a rule: the
+The prefix is a convention (`npc:`, `pc:`, `faction:`, `location:`, `item:`, `quest:` and
+`concept:` for entities, and `evt:` for events), not a rule: the
 schema does not check which prefix an entity or an event uses.
 
 ## Entity record
@@ -87,7 +88,10 @@ into an enum.
 
 ## Types in YAML
 
-Integers are real integers: `true`, `"3"`, `3.0` and a number past the bounds are errors. Bare
+Integers are real integers: `true`, `"3"`, `3.0` and a number past the bounds are errors. They
+are plain decimal: a leading `+` or `-` is fine, but leading zeros (`010`), `0x`, `0o` and `0b`
+forms, a `:` (`1:30`) and a `_` (`1_000`) are errors, because YAML would otherwise read them as
+another number. Quote it if you meant text. Bare
 words YAML turns into other types are caught by the same rule, so quote them: `id: no` is the
 boolean false, and `name: 2026-01-01` is a date, so both are errors until written as `"no"` or
 `"2026-01-01"`. A `null` is accepted only for `merged_into` and `supersedes`; to leave any other
@@ -152,7 +156,7 @@ provenance:
 incidences:
   - entity: npc:harbor_warden
     role: actor
-  - entity: loc:harbor_gate
+  - entity: location:harbor_gate
     role: location
 observations:
   - observer: npc:harbor_warden
