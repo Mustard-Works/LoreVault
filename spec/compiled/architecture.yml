@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
@@ -16,7 +16,9 @@ nodes:
     over the index plus append_quarantine_queue, the one writer, which appends quarantine
     conflicts to the DM's Markdown queue file (see vault_checks; not yet exported
     from __init__). From v0.4.0, ingest.py holds the alias resolver resolve_entity
-    and its Resolution dataclass (see vault_ingest; not yet exported from __init__).
+    and its Resolution dataclass, and the ingest gate and only vault writer for candidate
+    events, load_candidates and ingest_session with IngestResult (see vault_ingest;
+    not yet exported from __init__).
   inputs: []
   outputs: []
   edges:
@@ -26,8 +28,8 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.2
   review:
-    reviewed_at: '2026-12-31T21:58:33+00:00'
-    reviewed_by: audit:OPR.99.0.4.1
+    reviewed_at: '2026-12-31T22:13:54+00:00'
+    reviewed_by: audit:OPR.99.0.4.2
     summary: patched description
 - id: package_scaffold
   dimension: Module
@@ -255,24 +257,26 @@ nodes:
     summary: reviewed; nothing patched
 - id: vault_checks
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_checks.py
   description: >-
     Consistency checks over the compiled index and the quarantine queue writer. src/lorevault/checks.py
     (imports only the mission v030 5.1 set: sqlite3, dataclasses, typing, datetime,
     fcntl, hashlib, os, pathlib, re, secrets, json, yaml) gives the frozen Conflict
-    dataclass (rule_id, severity, event_id, summary, entity_id), run_all_checks(conn)
-    sorted by (rule_id, event_id, entity_id or empty, summary) with exact duplicates
-    removed, a fresh-cursor read path over five tables (connection untouched), the
-    live-edge set, the merge resolver and _resolved_roles (D7a), and rules LV-CHK-001
-    (deceased/retired lifecycle), LV-CHK-002 (supersedes structure), LV-CHK-003 (unique
-    item ownership over closed intervals), LV-CHK-004 (dangling/merged ids), LV-CHK-005
-    (epistemic guard, D8/D9) and LV-CHK-006 (low confidence, provisional ids). append_quarantine_queue(queue_path,
-    conflicts) writes only severity quarantine (D13) as ```yaml lorevault-queue blocks
-    with eight keys in order, every value a one-line PyYAML double-quoted scalar except
-    a bare null entity_id; id = first 16 hex of SHA-256 over the identity fields joined
-    by \x1f (D14), skipped when already in the file; detected_at from the module clock
+    dataclass (rule_id, severity, event_id, summary, entity_id; rule_id must fullmatch
+    LV-CHK-00[1-6]|LV-ING-00[1-9], the LV-ING namespace being ingest's: run_all_checks
+    never emits it), run_all_checks(conn) sorted by (rule_id, event_id, entity_id
+    or empty, summary) with exact duplicates removed, a fresh-cursor read path over
+    five tables (connection untouched), the live-edge set, the merge resolver and
+    _resolved_roles (D7a), and rules LV-CHK-001 (deceased/retired lifecycle), LV-CHK-002
+    (supersedes structure), LV-CHK-003 (unique item ownership over closed intervals),
+    LV-CHK-004 (dangling/merged ids), LV-CHK-005 (epistemic guard, D8/D9) and LV-CHK-006
+    (low confidence, provisional ids). append_quarantine_queue(queue_path, conflicts)
+    writes only severity quarantine (D13) as ```yaml lorevault-queue blocks with eight
+    keys in order, every value a one-line PyYAML double-quoted scalar except a bare
+    null entity_id; id = first 16 hex of SHA-256 over the identity fields joined by
+    \x1f (D14), skipped when already in the file; detected_at from the module clock
     _utcnow (R66). It resolves the path with realpath, holds flock LOCK_EX on <target>.lock,
     copies existing bytes verbatim, appends LF text in D12 order (header only on creation),
     writes a same-directory temp file (fsync, existing mode or 0600), os.replace,
@@ -290,37 +294,56 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.2
   review:
-    reviewed_at: '2026-12-31T21:24:52+00:00'
-    reviewed_by: audit:OPR.99.0.3.4
+    reviewed_at: '2026-12-31T22:13:54+00:00'
+    reviewed_by: audit:OPR.99.0.4.2
     summary: patched description
 - id: vault_ingest
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_ingest.py
   description: >-
-    Ingest for the lore keeper (v0.4.0). Slice 01: src/lorevault/ingest.py (stdlib
-    difflib, hashlib, sqlite3, unicodedata, dataclasses, typing plus lorevault.checks,
-    within the mission v040 section 5.1 list; never subprocess) gives the frozen Resolution
-    dataclass (mention, entity_id, method id/name/alias/provisional, reason ambiguous/near_match/no_match/broken_merge
-    or None, candidates, ratio) and resolve_entity(conn, mention), which reads entities
-    rows with plain SELECTs on a fresh cursor (caller's connection unchanged, ADR-0008).
-    Steps: 0 verbatim id; 1 norm (NFKC, casefold, collapsed whitespace) equals norm
-    of an id or name; 2 equals norm of an alias; more than one entity at step 1 or
-    2 is ambiguous and does not fall through. Step 3 never links (Q2 = B): difflib
-    ratio over name and aliases, never the id; near_match lists every entity at >=
-    0.90, else no_match with up to 3 suggestions at >= 0.50, ratio descending then
-    id. A merged entity is followed through checks._resolve; a broken chain is broken_merge
-    naming the matched id. Held mentions get provisional:<slug>_<h> (D13); a provisional:
-    mention is kept as written. TypeError for a non-str mention, ValueError for an
-    empty one. Tests: tests/test_ingest.py (T1).
+    Ingest for the lore keeper (v0.4.0). src/lorevault/ingest.py imports only the
+    mission v040 section 5.1 set (stdlib difflib, fcntl, hashlib, os, shutil, sqlite3,
+    tempfile, unicodedata, dataclasses, pathlib, typing; yaml; lorevault.compiler,
+    schema, checks; never subprocess). Slice 01: frozen Resolution (mention, entity_id,
+    method id/name/alias/provisional, reason ambiguous/near_match/no_match/broken_merge
+    or None, candidates, ratio) and resolve_entity(conn, mention): plain SELECTs on
+    a fresh cursor (ADR-0008); steps 0 id, 1 norm id or name, 2 norm alias (more than
+    one entity is ambiguous, no fall-through); step 3 never links (Q2 = B): near_match
+    >= 0.90, else up to 3 no_match suggestions >= 0.50; merged chains via checks._resolve,
+    broken_merge otherwise; held mentions get provisional:<slug>_<h> (D13). Slice
+    02: load_candidates(path) reads a UTF-8 YAML list of mappings through schema.StrictLoader.
+    ingest_session(vault_dir, session_num, candidates) -> IngestResult(session_num,
+    canonical, quarantined, queued, advisories, resolutions, written) holds flock
+    on quarantine/ingest.lock, validates the whole batch first (D2/D6/D9: status absent,
+    confidence required, session, id grammar and uniqueness, case-folded file names,
+    parse_event after resolution, vault compiles), decides each candidate in list
+    order in a TemporaryDirectory staging copy by the delta of run_all_checks plus
+    conditions 1-5 (confidence >= 0.85, no provisional mention, no quarantine delta,
+    LV-ING-001 for retraction/amendment/state_change or supersedes, LV-ING-002 for
+    an uncheckable gone-entity citation, LV-ING-004 advisory for exempt roles or kinds)
+    and the LV-ING-003 invariant, emits round-tripped YAML (D10), then writes O_EXCL
+    event files and one append_quarantine_queue call, unlinking its files on any failure.
+    Never touches lorevault.db or entity files. Tests: tests/test_ingest.py (T1-T4).
   inputs:
   - data_type: compiled SQLite index (entities rows) on an open sqlite3 connection
     source_id: vault_compiler
+  - data_type: vault directory (entities/, events/) compiled into temporary indexes
+    source_id: vault_compiler
+  - data_type: candidate event file (YAML list of mappings) or list of candidate dicts
+    external: lore_keeper_agent
   outputs:
   - data_type: Resolution (entity id or provisional id, method, reason, candidates,
       ratio)
     external: ingest_callers
+  - data_type: IngestResult (canonical, quarantined, queued, advisories, resolutions,
+      written)
+    external: ingest_callers
+  - data_type: new events/<name>.yaml files, status canonical or quarantined
+    external: vault_events
+  - data_type: quarantine conflicts appended via append_quarantine_queue to quarantine/queue.md
+    target_id: vault_checks
   edges:
     depends_on:
     - vault_compiler
@@ -332,6 +355,6 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.2
   review:
-    reviewed_at: '2026-12-31T21:58:33+00:00'
-    reviewed_by: audit:OPR.99.0.4.1
+    reviewed_at: '2026-12-31T22:13:54+00:00'
+    reviewed_by: audit:OPR.99.0.4.2
     summary: patched description, inputs, outputs
