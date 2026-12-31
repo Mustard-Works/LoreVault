@@ -10,7 +10,7 @@ intent: "Create src/lorevault/git_ops.py with GitError, a preflighted commit_ses
 depends_on: [OPR.99.0.4.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_git_ops
 parent: lorevault
 hacf_touches: [src/lorevault/git_ops.py, tests/test_ingest.py]
@@ -61,15 +61,15 @@ is part of US10; if the host's git refuses it, that is a finding for the lead, n
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: `GitError`, `_git()` (`shutil.which`), `_env()`, `_run`, `_toplevel_and_rel`.
-- [ ] Task 2: `dirty_paths` and the preflight parser (NUL-separated porcelain v1).
-- [ ] Task 3: `commit_session`.
-- [ ] Task 4: `ingested_sessions` and `rollback_session`.
-- [ ] Task 5: In `tests/test_ingest.py`: the autouse fixture, recorder, session guard, a temp-repo
+- [x] Task 1: `GitError`, `_git()` (`shutil.which`), `_env()`, `_run`, `_toplevel_and_rel`.
+- [x] Task 2: `dirty_paths` and the preflight parser (NUL-separated porcelain v1).
+- [x] Task 3: `commit_session`.
+- [x] Task 4: `ingested_sessions` and `rollback_session`.
+- [x] Task 5: In `tests/test_ingest.py`: the autouse fixture, recorder, session guard, a temp-repo
   helper, T5, T6, T7.
-- [ ] Task 6: `hyper_ledger.py ensure-node vault_git_ops` (Atomic, parent `lorevault`, no internal
+- [x] Task 6: `hyper_ledger.py ensure-node vault_git_ops` (Atomic, parent `lorevault`, no internal
   deps).
-- [ ] Task 7: Run `pytest tests/test_ingest.py -q` through the lease; record `git --version`.
+- [ ] Task 7: Run `pytest tests/test_ingest.py -q` through the lease; record `git --version`. (deferred by the lead's ruling: host lanes held to 2027-01-04; not run. `git --version` = 2.53.0)
 
 ## 4. The Negative Space (Constraints)
 

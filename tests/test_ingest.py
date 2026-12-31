@@ -6,16 +6,27 @@ Every vault here compiles into ``tmp_path``; the sample vault is copied, never e
 import ast
 import copy
 import difflib
+import os
+import re
 import shutil
 import sqlite3
+import subprocess
+import types
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 import yaml
 
-from lorevault import checks, compile_vault, ingest, schema
+from lorevault import checks, compile_vault, git_ops, ingest, schema
 from lorevault.checks import Conflict, run_all_checks
+from lorevault.git_ops import (
+    GitError,
+    commit_session,
+    dirty_paths,
+    ingested_sessions,
+    rollback_session,
+)
 from lorevault.ingest import (
     Resolution,
     _norm,
@@ -1314,3 +1325,667 @@ def test_the_queue_gets_one_entry_per_held_candidate(vault):
     assert text.count("```yaml lorevault-queue") == len(result.queued) == 2
     assert 'event_id: "evt:n1"' in text and 'event_id: "evt:n2"' in text
     assert_invariant(result)
+
+
+# --- git operations (T5-T7): every Git call runs in a throwaway repository under tmp_path -------
+
+GIT = shutil.which("git")
+requires_git = pytest.mark.skipif(GIT is None, reason="git is not installed")
+_REAL_RUN = subprocess.run  # the unpatched function, captured at import
+# The subcommands git_ops may run (mission v040 D19), and no others.
+D19 = {"rev-parse", "status", "add", "diff", "commit", "revert", "merge-base", "cat-file", "log"}
+_FORBIDDEN_SETUP = {"push", "fetch", "pull", "clone", "ls-remote", "submodule"}
+
+
+def _under(path, root):
+    path = os.path.realpath(path)
+    return path == root or path.startswith(root + os.sep)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def this_repository_is_untouched():
+    """Read-only guard: this repository's HEAD and status are the same after the whole run."""
+    if GIT is None:
+        yield
+        return
+    root = str(ROOT)
+
+    def snapshot_now():
+        head = _REAL_RUN(
+            [GIT, "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True, check=False
+        )
+        status = _REAL_RUN(
+            [GIT, "--no-optional-locks", "-C", root, "status", "--porcelain"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return (head.returncode, head.stdout, status.returncode, status.stdout)
+
+    before = snapshot_now()
+    yield
+    if before[0] == 0 and before[2] == 0:  # skip when this tree is not a repository
+        assert snapshot_now() == before
+
+
+@pytest.fixture(autouse=True)
+def git_isolation(tmp_path, tmp_path_factory, monkeypatch):
+    """Scrub Git's environment, point it at temp config, and record every ``subprocess.run`` call.
+
+    The recorder asserts, on every call, that argv[0] is the git binary, that
+    ``-c protocol.allow=never`` is present, that the ``-C`` directory is under ``tmp_path`` and
+    that the subcommand is one of D19. After the test, every repository it made has no remote.
+    """
+    state = types.SimpleNamespace(calls=[], repos=[], root=os.path.realpath(tmp_path))
+    if GIT is None:
+        yield state
+        return
+    for name in [n for n in os.environ if n.startswith("GIT_")]:
+        monkeypatch.delenv(name)
+    config_dir = tmp_path_factory.mktemp("gitconfig")
+    config = config_dir / "gitconfig"
+    config.write_text(
+        "[user]\n\tname = Test Keeper\n\temail = keeper@example.invalid\n"
+        "[commit]\n\tgpgsign = false\n[init]\n\tdefaultBranch = main\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", os.path.realpath(tmp_path.parent))
+    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path_factory.mktemp("xdg")))
+
+    def recorder(argv, *args, **kwargs):
+        argv = list(argv)
+        assert argv[0] == GIT
+        assert argv[1:3] == ["-c", "protocol.allow=never"]
+        at = argv.index("-C")
+        assert _under(argv[at + 1], state.root), argv
+        assert argv[at + 2] in D19, argv
+        state.calls.append(argv)
+        return _REAL_RUN(argv, *args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", recorder)
+    yield state
+    for repo in state.repos:
+        if Path(repo).exists():
+            assert git(repo, "remote", root=state.root).strip() == ""
+
+
+def git(repo, *args, check=True, root=None):
+    """Run a setup or inspection command in a test repository (never through ``git_ops``)."""
+    assert args[0] not in _FORBIDDEN_SETUP
+    assert args[0] != "remote" or args == ("remote",)
+    root = root or os.path.realpath(Path(repo).parent)
+    assert _under(repo, root)
+    done = _REAL_RUN(
+        [GIT, "-c", "protocol.allow=never", "-C", str(repo), *args],
+        capture_output=True,
+        text=True,
+        stdin=subprocess.DEVNULL,
+        timeout=120,
+        check=False,
+    )
+    if check:
+        assert done.returncode == 0, (args, done.stderr)
+    return done.stdout
+
+
+def make_repo(isolation, tmp_path, name="repo", seed=True, vault="vault"):
+    """A new repository under ``tmp_path``; ``vault`` ("" = the top level) holds a committed
+    ``events/old.yaml`` and ``quarantine/queue.md`` when ``seed`` is true.
+    Returns ``(repo, vault)``."""
+    repo = tmp_path / name
+    repo.mkdir()
+    isolation.repos.append(repo)
+    git(repo, "init", "-q", root=isolation.root)
+    vault_dir = repo / vault if vault else repo
+    (vault_dir / "events").mkdir(parents=True)
+    (vault_dir / "quarantine").mkdir()
+    if seed:
+        (vault_dir / "events" / "old.yaml").write_text("id: evt:old\n", encoding="utf-8")
+        (vault_dir / "quarantine" / "queue.md").write_text("a\nb\nc\n", encoding="utf-8")
+        (repo / ".gitignore").write_text("ig.yaml\n", encoding="utf-8")
+        git(repo, "add", "--", ".", root=isolation.root)
+        git(repo, "commit", "-q", "-m", "seed", root=isolation.root)
+    return repo, vault_dir
+
+
+def write_event(vault_dir, name):
+    (vault_dir / "events" / name).write_text(f"id: evt:{name}\n", encoding="utf-8")
+
+
+def head(repo):
+    return git(repo, "rev-parse", "HEAD").strip()
+
+
+def staged(repo):
+    return git(repo, "diff", "--cached", "--name-only").split()
+
+
+@requires_git
+def test_us10_commit_session_commits_only_the_sessions_paths(git_isolation, tmp_path):
+    """Handoff acceptance 2: one scoped commit, exact message, a 40-hex sha equal to HEAD."""
+    repo, vault = make_repo(git_isolation, tmp_path)
+    (repo / "notes.md").write_text("dm notes\n", encoding="utf-8")
+    git(repo, "add", "--", "notes.md")
+    write_event(vault, "a.yaml")
+    write_event(vault, "b.yaml")
+    (vault / "quarantine" / "queue.md").write_text("a\nB\nc\n", encoding="utf-8")
+    sha = commit_session(vault, 7, 1, 1)
+    assert re.fullmatch(r"[0-9a-f]{40}", sha)
+    assert sha == head(repo)
+    assert (
+        git(repo, "log", "-1", "--format=%s").strip()
+        == "lore-keeper: ingest session 007 (1 canonical, 1 quarantined)"
+    )
+    changed = git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").split()
+    assert sorted(changed) == [
+        "vault/events/a.yaml",
+        "vault/events/b.yaml",
+        "vault/quarantine/queue.md",
+    ]
+    assert staged(repo) == ["notes.md"]  # the DM's staged file was not swept in
+    assert git_isolation.calls  # the recorder saw every call
+
+
+@requires_git
+def test_us10_a_new_queue_file_and_events_commit(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path, seed=False)
+    write_event(vault, "a.yaml")
+    (vault / "quarantine" / "queue.md").write_text("q\n", encoding="utf-8")
+    commit_session(vault, 1, 1, 0)
+    changed = git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").split()
+    assert sorted(changed) == ["vault/events/a.yaml", "vault/quarantine/queue.md"]
+
+
+def _case_nothing(repo, vault):
+    return (1, 0)
+
+
+def _case_count_mismatch(repo, vault):
+    write_event(vault, "new.yaml")
+    return (1, 1)
+
+
+def _case_modified_event(repo, vault):
+    (vault / "events" / "old.yaml").write_text("id: changed\n", encoding="utf-8")
+    write_event(vault, "new.yaml")
+    return (1, 0)
+
+
+def _case_deleted_event(repo, vault):
+    (vault / "events" / "old.yaml").unlink()
+    write_event(vault, "new.yaml")
+    return (1, 0)
+
+
+def _case_staged_event(repo, vault):
+    (vault / "events" / "old.yaml").write_text("id: changed\n", encoding="utf-8")
+    git(repo, "add", "--", "vault/events/old.yaml")
+    write_event(vault, "new.yaml")
+    return (1, 0)
+
+
+def _case_renamed_event(repo, vault):
+    git(repo, "mv", "vault/events/old.yaml", "vault/events/moved.yaml")
+    write_event(vault, "new.yaml")
+    return (1, 0)
+
+
+def _case_ignored(repo, vault):
+    write_event(vault, "new.yaml")
+    write_event(vault, "ig.yaml")
+    return (1, 0)
+
+
+def _case_nested(repo, vault):
+    (vault / "events" / "sub").mkdir()
+    (vault / "events" / "sub" / "x.yaml").write_text("id: x\n", encoding="utf-8")
+    return (1, 0)
+
+
+def _case_not_yaml(repo, vault):
+    write_event(vault, "new.yaml")
+    (vault / "events" / "readme.txt").write_text("x\n", encoding="utf-8")
+    return (1, 0)
+
+
+def _case_queue_staged(repo, vault):
+    (vault / "quarantine" / "queue.md").write_text("a\nB\nc\n", encoding="utf-8")
+    git(repo, "add", "--", "vault/quarantine/queue.md")
+    write_event(vault, "new.yaml")
+    return (1, 0)
+
+
+@requires_git
+@pytest.mark.parametrize(
+    "case",
+    [
+        _case_nothing,
+        _case_count_mismatch,
+        _case_modified_event,
+        _case_deleted_event,
+        _case_staged_event,
+        _case_renamed_event,
+        _case_ignored,
+        _case_nested,
+        _case_not_yaml,
+        _case_queue_staged,
+    ],
+)
+def test_us10_each_refusal_raises_and_stages_nothing(case, git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    canonical, quarantined = case(repo, vault)
+    index_before, head_before = staged(repo), head(repo)
+    with pytest.raises(GitError):
+        commit_session(vault, 3, canonical, quarantined)
+    assert staged(repo) == index_before
+    assert head(repo) == head_before
+
+
+@requires_git
+@pytest.mark.parametrize(
+    ("args", "error"),
+    [
+        ((True, 0, 0), TypeError),
+        (("7", 0, 0), TypeError),
+        ((7, 1.0, 0), TypeError),
+        ((7, 0, True), TypeError),
+        ((-1, 0, 0), ValueError),
+        ((7, -1, 0), ValueError),
+        ((7, 0, -1), ValueError),
+    ],
+)
+def test_us10_argument_checks_come_before_any_git_call(args, error, git_isolation, tmp_path):
+    with pytest.raises(error):
+        commit_session(tmp_path, *args)
+    assert git_isolation.calls == []
+
+
+@requires_git
+def test_us10_outside_a_work_tree_is_a_git_error(git_isolation, tmp_path):
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    with pytest.raises(GitError) as caught:
+        dirty_paths(plain)
+    assert caught.value.returncode == 128
+    assert caught.value.argv[0] == GIT
+    assert caught.value.stderr
+
+
+@requires_git
+def test_us10_missing_git_is_a_git_error(git_isolation, tmp_path, monkeypatch):
+    monkeypatch.setattr(git_ops.shutil, "which", lambda name: None)
+    with pytest.raises(GitError):
+        dirty_paths(tmp_path)
+
+
+@requires_git
+def test_us10_an_unborn_head_commits(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path, seed=False)
+    write_event(vault, "a.yaml")
+    assert dirty_paths(vault) == ["events/a.yaml"]
+    sha = commit_session(vault, 1, 1, 0)
+    assert sha == head(repo)
+    assert ingested_sessions(vault) == [(1, sha)]
+
+
+@requires_git
+def test_us10_a_vault_at_the_top_level_commits(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path, vault="")
+    write_event(vault, "a.yaml")
+    (vault / "quarantine" / "queue.md").write_text("a\nB\nc\n", encoding="utf-8")
+    assert dirty_paths(vault) == ["events/a.yaml", "quarantine/queue.md"]
+    commit_session(vault, 2, 1, 0)
+    changed = git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").split()
+    assert sorted(changed) == ["events/a.yaml", "quarantine/queue.md"]
+
+
+@requires_git
+def test_us10_a_symlinked_vault_dir_commits(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    link = tmp_path / "link"
+    link.symlink_to(vault)
+    write_event(vault, "a.yaml")
+    assert dirty_paths(link) == ["events/a.yaml"]
+    sha = commit_session(link, 4, 1, 0)
+    assert sha == head(repo)
+    assert ingested_sessions(link) == [(4, sha)]
+
+
+@requires_git
+def test_us12_a_git_dir_elsewhere_still_commits_into_the_vaults_repo(
+    git_isolation, tmp_path, monkeypatch
+):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    other, _other_vault = make_repo(git_isolation, tmp_path, name="other")
+    other_head, repo_head = head(other), head(repo)
+    write_event(vault, "a.yaml")
+    monkeypatch.setenv("GIT_DIR", str(other / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(other))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(other / ".git" / "index"))
+    sha = commit_session(vault, 5, 1, 0)
+    monkeypatch.delenv("GIT_DIR")
+    monkeypatch.delenv("GIT_WORK_TREE")
+    monkeypatch.delenv("GIT_INDEX_FILE")
+    assert head(repo) == sha != repo_head
+    assert head(other) == other_head
+
+
+def _install_hook(repo, script):
+    hook = repo / ".git" / "hooks" / "pre-commit"
+    hook.write_text(script, encoding="utf-8")
+    hook.chmod(0o755)
+
+
+@requires_git
+def test_a_rejecting_pre_commit_hook_is_a_git_error(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    _install_hook(repo, "#!/bin/sh\necho no >&2\nexit 1\n")
+    write_event(vault, "a.yaml")
+    before = head(repo)
+    with pytest.raises(GitError) as caught:
+        commit_session(vault, 1, 1, 0)
+    assert caught.value.returncode == 1
+    assert head(repo) == before
+
+
+@requires_git
+def test_a_timeout_is_a_git_error(git_isolation, tmp_path, monkeypatch):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    _install_hook(repo, "#!/bin/sh\nsleep 2\n")
+    write_event(vault, "a.yaml")
+    monkeypatch.setattr(git_ops, "_TIMEOUT", 0.5)
+    before = head(repo)
+    with pytest.raises(GitError) as caught:
+        commit_session(vault, 1, 1, 0)
+    assert caught.value.returncode is None
+    assert "timed out" in caught.value.stderr
+    assert head(repo) == before
+
+
+def session(repo, vault, number, name, queue=None):
+    """Ingest-commit one session: a new event file (and an optional queue edit)."""
+    write_event(vault, name)
+    if queue is not None:
+        (vault / "quarantine" / "queue.md").write_text(queue, encoding="utf-8")
+    return commit_session(vault, number, 1, 0)
+
+
+@requires_git
+def test_us11_rollback_reverts_the_newest_session_and_keeps_history(git_isolation, tmp_path):
+    """Handoff acceptance 3, and sessions 7 and 8 roll back only newest first."""
+    repo, vault = make_repo(git_isolation, tmp_path)
+    sha7 = session(repo, vault, 7, "e7.yaml")
+    sha8 = session(repo, vault, 8, "e8.yaml")
+    assert ingested_sessions(vault) == [(8, sha8), (7, sha7)]
+    state = (head(repo), git(repo, "status", "--porcelain"))
+    with pytest.raises(GitError, match="008"):
+        rollback_session(vault, sha7)
+    assert (head(repo), git(repo, "status", "--porcelain")) == state
+    commits_before = int(git(repo, "rev-list", "--count", "HEAD"))
+    rollback_session(vault, sha8[:10])  # an abbreviated sha resolves to the full one
+    assert int(git(repo, "rev-list", "--count", "HEAD")) == commits_before + 1
+    git(repo, "merge-base", "--is-ancestor", sha8, "HEAD")  # history kept
+    assert not (vault / "events" / "e8.yaml").exists()
+    assert (vault / "events" / "e7.yaml").exists()
+    assert ingested_sessions(vault) == [(7, sha7)]
+    rollback_session(vault, sha7)
+    assert not (vault / "events" / "e7.yaml").exists()
+    assert ingested_sessions(vault) == []
+    assert git(repo, "status", "--porcelain").strip() == ""
+
+
+@requires_git
+def test_us11_ingested_sessions_ignores_other_commits_and_other_paths(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    assert ingested_sessions(vault) == []
+    (repo / "notes.md").write_text("n\n", encoding="utf-8")
+    git(repo, "add", "--", "notes.md")
+    git(repo, "commit", "-q", "-m", "lore-keeper: ingest session 001 (1 canonical, 0 quarantined)")
+    (vault / "events" / "old.yaml").write_text("id: edited\n", encoding="utf-8")
+    git(repo, "add", "--", "vault/events/old.yaml")
+    git(repo, "commit", "-q", "-m", "a DM edit")
+    assert ingested_sessions(vault) == []  # the lookalike touched no vault path
+
+
+def _unchanged(repo, action):
+    """Run ``action``, expect a ``GitError``; HEAD, index and tree stay as before."""
+    state = (head(repo), git(repo, "status", "--porcelain"), staged(repo))
+    with pytest.raises(GitError):
+        action()
+    assert (head(repo), git(repo, "status", "--porcelain"), staged(repo)) == state
+
+
+@requires_git
+@pytest.mark.parametrize("bad", ["", "abc", "xyz123", "not a sha", "0" * 65, "deadbeef" * 5])
+def test_us11_a_bad_or_unknown_sha_is_refused(bad, git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    session(repo, vault, 1, "e1.yaml")
+    _unchanged(repo, lambda: rollback_session(vault, bad))
+
+
+@requires_git
+def test_us11_a_non_string_sha_is_a_type_error(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    with pytest.raises(TypeError):
+        rollback_session(vault, 1234)
+
+
+@requires_git
+def test_us11_a_root_commit_and_a_foreign_subject_are_refused(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    root_sha = git(repo, "rev-list", "--max-parents=0", "HEAD").strip()
+    _unchanged(repo, lambda: rollback_session(vault, root_sha))  # no parent
+    write_event(vault, "e1.yaml")
+    git(repo, "add", "--", "vault/events/e1.yaml")
+    git(repo, "commit", "-q", "-m", "a DM commit")
+    dm_sha = head(repo)
+    _unchanged(repo, lambda: rollback_session(vault, dm_sha))  # subject
+
+
+@requires_git
+def test_us11_a_commit_touching_other_paths_is_refused(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    write_event(vault, "e1.yaml")
+    (repo / "notes.md").write_text("n\n", encoding="utf-8")
+    git(repo, "add", "--", "vault/events/e1.yaml", "notes.md")
+    git(repo, "commit", "-q", "-m", "lore-keeper: ingest session 001 (1 canonical, 0 quarantined)")
+    sha = head(repo)
+    _unchanged(repo, lambda: rollback_session(vault, sha))
+
+
+@requires_git
+def test_us11_a_commit_that_is_not_an_ancestor_is_refused(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    git(repo, "checkout", "-q", "-b", "side")
+    sha = session(repo, vault, 1, "e1.yaml")
+    git(repo, "checkout", "-q", "main")
+    _unchanged(repo, lambda: rollback_session(vault, sha))
+
+
+@requires_git
+def test_us11_a_merge_commit_is_refused(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    git(repo, "checkout", "-q", "-b", "side")
+    (repo / "side.md").write_text("s\n", encoding="utf-8")
+    git(repo, "add", "--", "side.md")
+    git(repo, "commit", "-q", "-m", "side")
+    git(repo, "checkout", "-q", "main")
+    subject = "lore-keeper: ingest session 001 (0 canonical, 0 quarantined)"
+    git(repo, "merge", "-q", "--no-ff", "-m", subject, "side")
+    sha = head(repo)
+    _unchanged(repo, lambda: rollback_session(vault, sha))
+
+
+@requires_git
+def test_us11_a_session_of_another_vault_is_refused(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    other = repo / "other"
+    (other / "events").mkdir(parents=True)
+    (other / "quarantine").mkdir()
+    sha = session(repo, other, 1, "e1.yaml")
+    _unchanged(repo, lambda: rollback_session(vault, sha))
+    assert ingested_sessions(vault) == []
+    assert ingested_sessions(other) == [(1, sha)]
+
+
+@requires_git
+def test_us11_a_reverted_session_cannot_be_rolled_back_again(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    sha = session(repo, vault, 1, "e1.yaml")
+    rollback_session(vault, sha)
+    _unchanged(repo, lambda: rollback_session(vault, sha))
+
+
+@requires_git
+def test_us11_a_dirty_index_is_refused(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    sha = session(repo, vault, 1, "e1.yaml")
+    (repo / "notes.md").write_text("n\n", encoding="utf-8")
+    git(repo, "add", "--", "notes.md")
+    _unchanged(repo, lambda: rollback_session(vault, sha))
+
+
+@requires_git
+def test_us11_a_conflicting_revert_is_aborted(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    sha = session(repo, vault, 8, "e8.yaml", queue="a\nB8\nc\n")
+    (vault / "quarantine" / "queue.md").write_text("a\nB9\nc\n", encoding="utf-8")
+    git(repo, "add", "--", "vault/quarantine/queue.md")
+    git(repo, "commit", "-q", "-m", "a DM edit")
+    before = head(repo)
+    with pytest.raises(GitError):
+        rollback_session(vault, sha)
+    assert head(repo) == before
+    assert git(repo, "status", "--porcelain").strip() == ""
+    assert git(repo, "rev-parse", "-q", "--verify", "REVERT_HEAD", check=False) == ""
+    assert (vault / "events" / "e8.yaml").exists()
+
+
+@requires_git
+def test_us11_the_session_number_is_read_from_the_subject(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    sha = session(repo, vault, 1234, "e1.yaml")
+    assert ingested_sessions(vault) == [(1234, sha)]
+
+
+@requires_git
+def test_dirty_paths_lists_only_the_vaults_event_and_queue_paths_sorted(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    assert dirty_paths(vault) == []
+    (repo / "notes.md").write_text("n\n", encoding="utf-8")  # outside the vault: not listed
+    (vault / "quarantine" / "ingest.lock").write_text("", encoding="utf-8")  # a lock: not listed
+    assert dirty_paths(vault) == []
+    write_event(vault, "z.yaml")
+    (vault / "events" / "old.yaml").write_text("id: changed\n", encoding="utf-8")
+    (vault / "quarantine" / "queue.md").write_text("changed\n", encoding="utf-8")
+    git(repo, "add", "--", "vault/events/z.yaml")
+    assert dirty_paths(vault) == ["events/old.yaml", "events/z.yaml", "quarantine/queue.md"]
+
+
+@requires_git
+def test_us12_the_recorder_saw_only_d19_subcommands_and_no_remote_exists(git_isolation, tmp_path):
+    repo, vault = make_repo(git_isolation, tmp_path)
+    sha = session(repo, vault, 1, "e1.yaml")
+    dirty_paths(vault)
+    rollback_session(vault, sha)
+    seen = {call[call.index("-C") + 2] for call in git_isolation.calls}
+    assert seen <= D19
+    assert {"rev-parse", "status", "add", "commit", "log", "revert"} <= seen
+    assert all("--literal-pathspecs" in call for call in git_isolation.calls)
+    assert git(repo, "remote").strip() == ""
+
+
+@requires_git
+def test_us12_the_isolation_fixture_scrubbed_the_environment(git_isolation):
+    assert {n for n in os.environ if n.startswith("GIT_")} == {
+        "GIT_CONFIG_GLOBAL",
+        "GIT_CONFIG_NOSYSTEM",
+        "GIT_CEILING_DIRECTORIES",
+    }
+    assert os.environ["GIT_CONFIG_NOSYSTEM"] == "1"
+    assert os.path.realpath(os.environ["GIT_CEILING_DIRECTORIES"]) == os.path.dirname(
+        git_isolation.root
+    )
+
+
+GIT_OPS_SOURCE = ROOT / "src" / "lorevault" / "git_ops.py"
+_BANNED_SUBPROCESS = {"Popen", "call", "check_call", "check_output", "getoutput", "getstatusoutput"}
+_BANNED_STRINGS = {
+    "--no-verify",
+    "--no-gpg-sign",
+    "--amend",
+    "--force",
+    "push",
+    "fetch",
+    "pull",
+    "clone",
+    "reset",
+    "rebase",
+    "update-ref",
+}
+
+
+def _scan(source, strings=True):
+    """Return ``(imports, run_calls, banned)`` for a module's source (T7)."""
+    tree = ast.parse(source)
+    imports, run_calls, banned = [], [], []
+    parents = {}
+    for parent in ast.walk(tree):
+        for child in ast.iter_child_nodes(parent):
+            parents[child] = parent
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports += [(a.name, None) for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            imports.append((node.module or "", [a.name for a in node.names]))
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            owner, attr = node.value.id, node.attr
+            if owner == "subprocess" and attr == "run":
+                scope = node
+                while scope in parents and not isinstance(scope, ast.FunctionDef):
+                    scope = parents[scope]
+                run_calls.append(getattr(scope, "name", None))
+            elif owner == "subprocess" and attr in _BANNED_SUBPROCESS:
+                banned.append(f"subprocess.{attr}")
+            elif owner == "os" and re.fullmatch(r"system|popen|exec.*|spawn.*|posix_spawn.*", attr):
+                banned.append(f"os.{attr}")
+        elif isinstance(node, ast.keyword) and node.arg == "shell":
+            banned.append("shell=")
+        elif strings and isinstance(node, ast.Constant) and node.value in _BANNED_STRINGS:
+            banned.append(repr(node.value))
+    return imports, run_calls, banned
+
+
+def test_us12_git_ops_has_one_launch_point_and_no_banned_call():
+    imports, run_calls, banned = _scan(GIT_OPS_SOURCE.read_text(encoding="utf-8"))
+    assert sorted(name for name, names in imports if names is None) == [
+        "os",
+        "re",
+        "shutil",
+        "subprocess",
+    ]
+    assert [(m, n) for m, n in imports if n is not None] == [("pathlib", ["Path"])]
+    assert run_calls == ["_run"]  # exactly one subprocess.run, inside _run
+    assert banned == []
+
+
+def test_us12_neither_module_uses_a_second_launch_path():
+    _imports, _run_calls, banned = _scan(INGEST_SOURCE.read_text(encoding="utf-8"), strings=False)
+    assert banned == []
+    assert all(name != "pty" for name, _ in _scan(GIT_OPS_SOURCE.read_text(encoding="utf-8"))[0])
+
+
+def test_us12_the_scan_catches_what_it_bans():
+    """The scanner is not vacuous: it flags each banned form."""
+    sample = (
+        "import subprocess, os\nimport pty\n"
+        "subprocess.run(['git'], shell=True)\nsubprocess.Popen(['git'])\nos.system('x')\n"
+        "x = '--no-verify'\n"
+    )
+    imports, run_calls, banned = _scan(sample)
+    assert run_calls == [None]
+    assert {"shell=", "subprocess.Popen", "os.system", "'--no-verify'"} <= set(banned)
+    assert ("pty", None) in imports
