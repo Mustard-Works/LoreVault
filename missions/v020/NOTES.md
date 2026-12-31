@@ -14,6 +14,7 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 - 2026-12-31 - mission scaffolded.
 - 2026-12-31 [field-note] (agent:hyper-execute, slice OPR.99.0.2.1) tests: not run (host lanes held to 2027-01-04T05:08Z); pending. Checked by py_compile and a python import of StrictLoader only. Task 4 (lease run of tests/) left unticked. anchors: none
 - 2026-12-31 [field-note] (agent:hyper-execute, slice OPR.99.0.2.2) tests: not run (host lanes held to 01-04); pending. Canary vault cannot put a sentinel in kind (an enum): key-set check pins its absence; CANARY-PROV on provenance added instead. Ledger node vault_queries was registered with no depends_on (slice has depends_on: []); mission 5.2 says depends_on vault_compiler. anchors: none
+- 2026-12-31 [field-note] (agent:hyper-execute, slice OPR.99.0.2.3) tests: not run (host lanes held to 01-04); pending. Checked by py_compile, a smoke compile of the sample vault (observation_about rows as pinned) and hyper_data.py validate (exit 0). Sample vault feast is a flow-style line rewritten to hold about. anchors: none
 
 ## Lore capture
 

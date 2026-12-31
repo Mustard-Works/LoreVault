@@ -15,17 +15,18 @@ from lorevault import SchemaError, compile_vault
 ENTITY_TEXT = "id: npc:a\ntype: npc\nname: A\ncreated_session: 1\n"
 EVENT_TEXT = "id: evt:a\nkind: event\nsummary: S\nsession_recorded: 1\n"
 
-TABLES = ("entities", "hyperedges", "incidences", "observations")
+TABLES = ("entities", "hyperedges", "incidences", "observations", "observation_about")
 ORDER = {
     "entities": "id",
     "hyperedges": "id",
     "incidences": "edge_id, entity_id, role",
     "observations": "id",
+    "observation_about": "observation_id, entity_id",
 }
 
 
 def dump_tables(conn):
-    """Return every row of the four tables as JSON lines, in primary-key order."""
+    """Return every row of the tables as JSON lines, in primary-key order."""
     lines = []
     for table in TABLES:
         for row in conn.execute(f"SELECT * FROM {table} ORDER BY {ORDER[table]}"):
@@ -347,6 +348,7 @@ COLUMNS = {
         ("certainty", "TEXT"),
         ("projection", "TEXT"),
     ],
+    "observation_about": [("observation_id", "INTEGER"), ("entity_id", "TEXT")],
 }
 
 
@@ -603,3 +605,115 @@ def test_us9_quarantined_event(sample):
         "canonical",
         "quarantined",
     }
+
+
+# --- the observation `about` table (v0.2.0, Q2 = A) ----------------------------------------
+
+V010_DDL = {
+    "entities": (
+        "CREATE TABLE entities(id TEXT PRIMARY KEY, type TEXT NOT NULL, name TEXT NOT NULL,"
+        " aliases_json TEXT NOT NULL, status TEXT NOT NULL, merged_into TEXT,"
+        " tags_json TEXT NOT NULL, created_session INTEGER NOT NULL, provenance_json TEXT)"
+    ),
+    "hyperedges": (
+        "CREATE TABLE hyperedges(id TEXT PRIMARY KEY, kind TEXT NOT NULL, summary TEXT NOT NULL,"
+        " world_calendar TEXT, world_start INTEGER, world_end INTEGER,"
+        " session_recorded INTEGER NOT NULL, status TEXT NOT NULL, supersedes TEXT,"
+        " provenance_json TEXT)"
+    ),
+    "incidences": (
+        "CREATE TABLE incidences(edge_id TEXT NOT NULL, entity_id TEXT NOT NULL,"
+        " role TEXT NOT NULL, PRIMARY KEY (edge_id, entity_id, role))"
+    ),
+    "observations": (
+        "CREATE TABLE observations(id INTEGER PRIMARY KEY AUTOINCREMENT, edge_id TEXT NOT NULL,"
+        " observer TEXT NOT NULL, known_from_session INTEGER NOT NULL, certainty TEXT NOT NULL,"
+        " projection TEXT NOT NULL)"
+    ),
+    "idx_obs_lookup": (
+        "CREATE INDEX idx_obs_lookup ON observations(observer, known_from_session)"
+    ),
+}
+
+
+def test_about_v010_ddl_is_unchanged(vault, db):
+    conn = compile_vault(vault, db)
+    try:
+        for name, expected in V010_DDL.items():
+            row = conn.execute("SELECT sql FROM sqlite_master WHERE name = ?", (name,)).fetchone()
+            assert row[0] == expected, name
+        about = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE name = 'observation_about'"
+        ).fetchone()[0]
+        assert about == (
+            "CREATE TABLE observation_about(observation_id INTEGER NOT NULL,"
+            " entity_id TEXT NOT NULL, PRIMARY KEY (observation_id, entity_id))"
+        )
+        indexes = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")]
+        assert [n for n in indexes if not n.startswith("sqlite_autoindex_")] == ["idx_obs_lookup"]
+    finally:
+        conn.close()
+
+
+def test_about_rows_are_sorted_and_keyed_by_observation_id(vault, db):
+    event = (
+        "id: evt:a\nkind: event\nsummary: S\nsession_recorded: 1\n"
+        "observations:\n"
+        "  - {observer: o, known_from_session: 1, certainty: c, projection: p,"
+        " about: [npc:z, npc:b, npc:m]}\n"
+        "  - {observer: o, known_from_session: 2, certainty: c, projection: q}\n"
+        "  - {observer: o, known_from_session: 3, certainty: c, projection: r, about: []}\n"
+        "  - {observer: o, known_from_session: 4, certainty: c, projection: s,"
+        " about: [npc:a]}\n"
+    )
+    make_vault(vault, events={"a.yaml": event})
+    conn = compile_vault(vault, db)
+    try:
+        rows = conn.execute("SELECT * FROM observation_about ORDER BY rowid").fetchall()
+        assert rows == [(1, "npc:b"), (1, "npc:m"), (1, "npc:z"), (4, "npc:a")]
+    finally:
+        conn.close()
+
+
+def test_about_dangling_id_compiles_as_written(vault, db):
+    event = (
+        "id: evt:a\nkind: event\nsummary: S\nsession_recorded: 1\n"
+        "observations:\n"
+        "  - {observer: o, known_from_session: 1, certainty: c, projection: p,"
+        " about: [npc:nobody]}\n"
+    )
+    make_vault(vault, events={"a.yaml": event})
+    conn = compile_vault(vault, db)
+    try:
+        assert conn.execute("SELECT * FROM observation_about").fetchall() == [(1, "npc:nobody")]
+    finally:
+        conn.close()
+
+
+def test_about_sample_vault_exact_rows(sample):
+    ids = dict(
+        ((edge, observer, session), oid)
+        for oid, edge, observer, session in sample.execute(
+            "SELECT id, edge_id, observer, known_from_session FROM observations"
+        )
+    )
+    rows = sample.execute(
+        "SELECT observation_id, entity_id FROM observation_about"
+        " ORDER BY observation_id, entity_id"
+    ).fetchall()
+    feast = ids[("evt:harvest_feast", "party", 9)]
+    s12 = ids[("evt:duke_poisoned", "party", 12)]
+    s14 = ids[("evt:duke_poisoned", "party", 14)]
+    assert rows == sorted(
+        [
+            (feast, "location:castle_marrow"),
+            (feast, "npc:duke_aldric"),
+            (s12, "faction:rival_faction"),
+            (s12, "npc:duke_aldric"),
+            (s14, "npc:duke_aldric"),
+            (s14, "npc:lord_vance"),
+        ]
+    )
+    # The dm observation carries no about list.
+    dm = ids[("evt:duke_poisoned", "dm", 10)]
+    assert all(r[0] != dm for r in rows)

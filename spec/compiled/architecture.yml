@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: clean
+  status: dirty
   files:
   - src/lorevault/**
   description: >-
@@ -19,7 +19,7 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.99.0.2.2
+    last_slice: OPR.99.0.2.3
   review:
     reviewed_at: '2026-12-31T20:21:20+00:00'
     reviewed_by: audit:OPR.99.0.2.2
@@ -87,7 +87,7 @@ nodes:
     summary: patched description
 - id: vault_schema
   dimension: Atomic
-  status: clean
+  status: dirty
   files:
   - docs/schema.md
   - tests/test_schema.py
@@ -127,18 +127,20 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.2.1
+    last_slice: OPR.99.0.2.3
   review:
     reviewed_at: '2026-12-31T20:14:41+00:00'
     reviewed_by: audit:OPR.99.0.2.1
     summary: patched description
 - id: vault_compiler
   dimension: Atomic
-  status: clean
+  status: dirty
   files:
   - tests/test_compiler.py
   - SOURCES.yml
   - tests/fixtures/sample_vault/**
+  - tests/fixtures/sample_vault/events/harvest_feast.yaml
+  - tests/fixtures/sample_vault/events/duke_poisoned.yaml
   description: >-
     The vault compiler. src/lorevault/compiler.py (owned by the lorevault glob) gives
     compile_vault(vault_dir, db_path), which returns an open sqlite3 connection to
@@ -179,14 +181,14 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.2.1
+    last_slice: OPR.99.0.2.3
   review:
     reviewed_at: '2026-12-31T20:14:41+00:00'
     reviewed_by: audit:OPR.99.0.2.1
     summary: reviewed; nothing patched
 - id: vault_queries
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - tests/test_queries.py
   description: >-
@@ -228,7 +230,7 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.2.2
+    last_slice: OPR.99.0.2.3
   review:
     reviewed_at: '2026-12-31T20:21:20+00:00'
     reviewed_by: audit:OPR.99.0.2.2

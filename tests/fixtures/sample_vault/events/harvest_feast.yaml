@@ -10,4 +10,4 @@ incidences:
   - {entity: npc:duke_aldric, role: host}
   - {entity: pc:wren_ashgrove, role: guest}
 observations:
-  - {observer: party, known_from_session: 9, certainty: certain, projection: The party attends the feast.}
+  - {observer: party, known_from_session: 9, certainty: certain, projection: The party attends the feast., about: [location:castle_marrow, npc:duke_aldric]}

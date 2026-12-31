@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | OPR.99.0.2.1 | 01-strict-ints | audited |  | 2026-12-31T20:15:07+00:00 audited |
 | OPR.99.0.2.2 | 02-observer-know | audited |  | 2026-12-31T20:21:50+00:00 audited |
-| OPR.99.0.2.3 | 03-observation-about | compiled | OPR.99.0.2.1 | 2026-12-31T18:49:55+00:00 compiled |
+| OPR.99.0.2.3 | 03-observation-about | executed | OPR.99.0.2.1 | 2026-12-31T20:24:02+00:00 executed |
 | OPR.99.0.2.4 | 04-history-timeline | compiled | OPR.99.0.2.2, OPR.99.0.2.3 | 2026-12-31T18:49:55+00:00 compiled |
 | OPR.99.0.2.5 | 05-read-docs | compiled | OPR.99.0.2.4 | 2026-12-31T18:49:55+00:00 compiled |
 | OPR.99.0.2.6 | 06-release-gate | compiled | OPR.99.0.2.5 | 2026-12-31T18:49:55+00:00 compiled |

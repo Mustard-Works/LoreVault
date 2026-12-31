@@ -86,6 +86,18 @@ An observation is a mapping with `observer` (non-empty string), `known_from_sess
 required. `observer`, `certainty` and `role` are free text; the schema does not turn any of them
 into an enum.
 
+An observation may also carry `about`, a list of entity ids (optional; absent and `[]` are the
+same). `about` names the entities this observer associates with the event in this projection. It
+records what the observer believes, so it may be wrong, and it need not match the event's
+`incidences`. Each entry is an id, checked like an incidence's `entity`; a non-list, a bad id or
+the same id twice in one list is an error, and the error names the first index of a duplicate. A
+`dm` observation may carry `about` too. An id that names no entity is accepted, as everywhere
+else (a reference is data). Compiling stores each entry as one row of the `observation_about`
+table.
+
+Authoring rule: an event's `id` and `world_time` are visible to every observer who has an
+observation of it; never put a secret in them.
+
 ## Types in YAML
 
 Integers are real integers: `true`, `"3"`, `3.0` and a number past the bounds are errors. They
@@ -116,6 +128,9 @@ Later versions add fields (alias visibility, lifecycle, and so on) and never cha
 that is listed here. Because an unknown key is an error, a file written for a later version is
 refused by an earlier one rather than loaded with fields dropped. Enum values are add-only too: a
 later version may add a status, never rename or remove one.
+
+The observation `about` field is such an addition (v0.2.0). It adds one table,
+`observation_about`, and changes no v0.1.0 table, column or index.
 
 ## Example entity
 

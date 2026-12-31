@@ -53,7 +53,8 @@ WORLD_TIME_FIELDS = ("calendar", "start", "end")
 ENTITY_PROVENANCE_FIELDS = ("source_file", "line_range")
 EVENT_PROVENANCE_FIELDS = ("source_file", "line_range", "confidence")
 INCIDENCE_FIELDS = ("entity", "role")
-OBSERVATION_FIELDS = ("observer", "known_from_session", "certainty", "projection")
+OBSERVATION_FIELDS = ("observer", "known_from_session", "certainty", "projection", "about")
+_OBSERVATION_REQUIRED = ("observer", "known_from_session", "certainty", "projection")
 
 _ENTITY_REQUIRED = ("id", "type", "name", "created_session")
 _EVENT_REQUIRED = ("id", "kind", "summary", "session_recorded")
@@ -306,6 +307,7 @@ class Observation:
     known_from_session: int
     certainty: str
     projection: str
+    about: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -396,13 +398,36 @@ def _parse_incidences(value: Any, path: str) -> tuple[Incidence, ...]:
     return tuple(result)
 
 
+def _parse_about(value: Any, path: str, field: str) -> tuple[str, ...]:
+    """Check an observation's ``about`` list: ids only, no repeats."""
+    if not isinstance(value, list):
+        raise SchemaError(path, field, f"expected a list, got {describe(value)}")
+    result: list[str] = []
+    first_seen: dict[str, int] = {}
+    for j, item in enumerate(value):
+        entry = f"{field}[{j}]"
+        entity = _check_id(item, path, entry)
+        if entity in first_seen:
+            raise SchemaError(
+                path,
+                entry,
+                f"duplicate entity, first at {field}[{first_seen[entity]}]: {describe(entity)}",
+            )
+        first_seen[entity] = j
+        result.append(entity)
+    return tuple(result)
+
+
 def _parse_observations(value: Any, path: str) -> tuple[Observation, ...]:
     if not isinstance(value, list):
         raise SchemaError(path, "observations", f"expected a list, got {describe(value)}")
     result: list[Observation] = []
     for i, item in enumerate(value):
         field = f"observations[{i}]"
-        data = _check_mapping(item, path, field, OBSERVATION_FIELDS, OBSERVATION_FIELDS)
+        data = _check_mapping(item, path, field, OBSERVATION_FIELDS, _OBSERVATION_REQUIRED)
+        about: tuple[str, ...] = ()
+        if "about" in data:
+            about = _parse_about(data["about"], path, f"{field}.about")
         result.append(
             Observation(
                 observer=_check_str(data["observer"], path, f"{field}.observer"),
@@ -411,6 +436,7 @@ def _parse_observations(value: Any, path: str) -> tuple[Observation, ...]:
                 ),
                 certainty=_check_str(data["certainty"], path, f"{field}.certainty"),
                 projection=_check_str(data["projection"], path, f"{field}.projection"),
+                about=about,
             )
         )
     return tuple(result)

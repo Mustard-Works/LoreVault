@@ -1,6 +1,6 @@
 """Vault compiler: a directory of YAML records becomes a SQLite index.
 
-``compile_vault`` finds the record files, validates each through ``schema.py`` and writes the four
+``compile_vault`` finds the record files, validates each through ``schema.py`` and writes the
 tables into a temporary file that atomically replaces the index. A failed compile never touches
 the previous index. This module knows files and rows; the meaning of a record lives in
 ``schema.py``.
@@ -44,6 +44,10 @@ DDL = (
     " observer TEXT NOT NULL, known_from_session INTEGER NOT NULL, certainty TEXT NOT NULL,"
     " projection TEXT NOT NULL)",
     "CREATE INDEX idx_obs_lookup ON observations(observer, known_from_session)",
+    # Added in v0.2.0 (add-only): the entities an observer associates with the event. No FOREIGN
+    # KEY and no index: a dangling id is data (ADR-0003), and nothing is added to the v0.1.0 DDL.
+    "CREATE TABLE observation_about(observation_id INTEGER NOT NULL, entity_id TEXT NOT NULL,"
+    " PRIMARY KEY (observation_id, entity_id))",
 )
 
 
@@ -171,11 +175,15 @@ def _insert_event(conn: sqlite3.Connection, e: EventRecord) -> None:
     for inc in e.incidences:
         conn.execute("INSERT INTO incidences VALUES (?, ?, ?)", (e.id, inc.entity, inc.role))
     for obs in e.observations:
-        conn.execute(
+        cursor = conn.execute(
             "INSERT INTO observations(edge_id, observer, known_from_session, certainty,"
             " projection) VALUES (?, ?, ?, ?, ?)",
             (e.id, obs.observer, obs.known_from_session, obs.certainty, obs.projection),
         )
+        for entity_id in sorted(obs.about):
+            conn.execute(
+                "INSERT INTO observation_about VALUES (?, ?)", (cursor.lastrowid, entity_id)
+            )
 
 
 def _build(tmp: Path, entities: list[_Loaded], events: list[_Loaded]) -> None:

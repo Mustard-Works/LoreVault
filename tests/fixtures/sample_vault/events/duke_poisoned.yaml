@@ -19,7 +19,9 @@ observations:
     known_from_session: 12
     certainty: suspected
     projection: The party suspects the Ashen Hand poisoned the duke.
+    about: [faction:rival_faction, npc:duke_aldric]
   - observer: party
     known_from_session: 14
     certainty: certain
     projection: The party learns that Lord Vance poisoned the duke.
+    about: [npc:lord_vance, npc:duke_aldric]

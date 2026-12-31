@@ -435,6 +435,62 @@ def test_schema_error_str_and_attributes():
     assert isinstance(err, ValueError)
 
 
+# --- observation `about` (v0.2.0, Q2 = A) ---------------------------------------------------
+
+
+def about_event(about=None, observer="o"):
+    """An event with one observation; about is raw YAML text, or None to leave the key out."""
+    extra = "" if about is None else f", about: {about}"
+    return event(
+        observations=f"[{{observer: {observer}, known_from_session: 1, certainty: c,"
+        f" projection: p{extra}}}]"
+    )
+
+
+def test_about_absent_and_empty_are_the_same_record():
+    assert about_event().observations[0].about == ()
+    assert about_event("[]") == about_event()
+
+
+def test_about_valid_list_keeps_order():
+    record = about_event("[npc:b, faction:a, 'loc:c.d-e']")
+    assert record.observations[0].about == ("npc:b", "faction:a", "loc:c.d-e")
+
+
+def test_about_on_a_dm_observation_is_accepted():
+    assert about_event("[npc:a]", observer="dm").observations[0].about == ("npc:a",)
+
+
+@pytest.mark.parametrize("bad", ["npc:a", "{npc: a}", "5", "null", "true"])
+def test_about_not_a_list_is_an_error(bad):
+    err = fails(lambda: about_event(bad), "observations[0].about")
+    assert "expected a list" in err.message
+
+
+@pytest.mark.parametrize("entry", ["Npc:a", "npc", "'npc: a'", "5", "''", "[npc:a]", "null"])
+def test_about_bad_entry_is_an_error_at_its_index(entry):
+    fails(lambda: about_event(f"[npc:ok, {entry}]"), "observations[0].about[1]")
+
+
+def test_about_duplicate_names_the_first_index():
+    err = fails(lambda: about_event("[npc:a, npc:b, npc:a]"), "observations[0].about[2]")
+    assert "first at observations[0].about[0]" in err.message
+
+
+def test_about_field_is_numbered_by_observation():
+    text = (
+        "[{observer: o, known_from_session: 1, certainty: c, projection: p},"
+        " {observer: o, known_from_session: 2, certainty: c, projection: p, about: [npc:a, 7]}]"
+    )
+    fails(lambda: event(observations=text), "observations[1].about[1]")
+
+
+def test_about_is_an_accepted_observation_field_but_not_required():
+    assert "about" in schema.OBSERVATION_FIELDS
+    over = {"observations": "[{observer: o, about: []}]"}
+    fails(lambda: event(**over), "observations[0].known_from_session")
+
+
 # --- docs coverage and round-trips ------------------------------------------------------
 
 

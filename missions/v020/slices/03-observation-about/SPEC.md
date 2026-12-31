@@ -10,7 +10,7 @@ intent: "Add an optional add-only about list of entity ids to observations, vali
 depends_on: [OPR.99.0.2.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_compiler
 parent: lorevault
 hacf_touches: [src/lorevault/schema.py, src/lorevault/compiler.py, docs/schema.md, tests/test_schema.py, tests/test_compiler.py, tests/fixtures/sample_vault/events/harvest_feast.yaml, tests/fixtures/sample_vault/events/duke_poisoned.yaml]
@@ -58,18 +58,18 @@ US5
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: `schema.py`: `about` in the observation's allowed fields; `_parse_about()` mirroring
+- [x] Task 1: `schema.py`: `about` in the observation's allowed fields; `_parse_about()` mirroring
   `_parse_incidences`' list, id and duplicate checks; the observation record gains
   `about: tuple[str, ...] = ()`.
-- [ ] Task 2: `compiler.py`: the `observation_about` DDL after the v0.1.0 DDL; insert rows after
+- [x] Task 2: `compiler.py`: the `observation_about` DDL after the v0.1.0 DDL; insert rows after
   each observation's id is known, sorted by `entity_id`.
-- [ ] Task 3: `tests/test_schema.py`: cases for absent, `[]`, a valid list, a non-list, a bad id, a
+- [x] Task 3: `tests/test_schema.py`: cases for absent, `[]`, a valid list, a non-list, a bad id, a
   duplicate, and a `dm` observation with `about`.
-- [ ] Task 4: `tests/test_compiler.py`: R30's three constants; an exact-row test of the sample
+- [x] Task 4: `tests/test_compiler.py`: R30's three constants; an exact-row test of the sample
   vault's `observation_about`; a check that the four v0.1.0 tables' DDL is unchanged.
-- [ ] Task 5: `tests/fixtures/sample_vault/events/harvest_feast.yaml` and `duke_poisoned.yaml`:
+- [x] Task 5: `tests/fixtures/sample_vault/events/harvest_feast.yaml` and `duke_poisoned.yaml`:
   add the `about` lines (a flow-style line may be rewritten to hold the key; no value changes).
-- [ ] Task 6: `docs/schema.md`: the field table row, its rules, Forward compatibility (add-only),
+- [x] Task 6: `docs/schema.md`: the field table row, its rules, Forward compatibility (add-only),
   and the authoring rule.
 - [ ] Task 7: `python3 .agents/scripts/hyper_data.py validate` exits 0; run the whole `tests/`
   tree through the lease.
