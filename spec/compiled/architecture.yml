@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
@@ -23,8 +23,8 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.3
   review:
-    reviewed_at: '2026-12-31T21:12:24+00:00'
-    reviewed_by: audit:OPR.99.0.3.2
+    reviewed_at: '2026-12-31T21:18:15+00:00'
+    reviewed_by: audit:OPR.99.0.3.3
     summary: reviewed; nothing patched
 - id: package_scaffold
   dimension: Module
@@ -252,7 +252,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: vault_checks
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_checks.py
   description: >-
@@ -265,9 +265,13 @@ nodes:
     rules LV-CHK-001 (deceased/retired lifecycle: per-calendar reference point from
     live state_change edges, quarantine after it, Q1 = B info with no reference point),
     LV-CHK-002, LV-CHK-003 (unique item ownership: closed intervals, absent end =
-    instant, conflict on the newer edge; non_unique/destroyed/consumed exempt), LV-CHK-004
-    and LV-CHK-006; 005 is a stub until slice 03. tests/test_checks.py covers T1,
-    T2, T3, T4, T6 and T10.
+    instant, conflict on the newer edge; non_unique/destroyed/consumed exempt), LV-CHK-004,
+    LV-CHK-005 (epistemic guard for observers exactly party and public on live edges:
+    _citations indexes live-edge observations' about per (observer, entity); D8 warns
+    when a withheld candidate's name or alias appears casefolded as a whole term in
+    the projection, D9 warns on an about entity with no strictly earlier citation
+    and no introduced role) and LV-CHK-006. tests/test_checks.py covers T1, T2, T3,
+    T4, T5, T6, T9 (the pinned sample-vault list) and T10.
   inputs: []
   outputs: []
   edges:
@@ -279,6 +283,6 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.3
   review:
-    reviewed_at: '2026-12-31T21:12:24+00:00'
-    reviewed_by: audit:OPR.99.0.3.2
+    reviewed_at: '2026-12-31T21:18:15+00:00'
+    reviewed_by: audit:OPR.99.0.3.3
     summary: patched description
