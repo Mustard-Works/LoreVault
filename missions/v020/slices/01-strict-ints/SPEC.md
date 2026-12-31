@@ -2,7 +2,7 @@
 id: OPR.99.0.2.1
 slice: 01-strict-ints
 mission: v020
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Make StrictLoader resolve only plain decimal integers so YAML 1.1 forms
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: vault_schema
 parent: lorevault
 hacf_touches: [src/lorevault/schema.py, tests/test_schema.py, docs/schema.md]

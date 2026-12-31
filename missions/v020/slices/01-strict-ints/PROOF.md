@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: PASS-PENDING-TESTS: read-only audit of 03ac7f8..4ede6fd; grep checks pass; resolver probe exit 0; pytest items UNVERIFIED (lanes held), owed at release gate
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
