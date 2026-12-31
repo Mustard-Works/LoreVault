@@ -1,6 +1,6 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 9
+  ADR: 15
   STORY: 4
   CANON: 0
 nodes:
@@ -510,3 +510,253 @@ nodes:
     by: agent
     warrant: null
     ref: OPR.99.0.2.1
+- id: ADR-0010
+  type: decision
+  title: Consistency checks compare live edges and resolve merged ids
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0010-consistency-checks-compare-live-edges-and-resolve-merged-ids.md
+  content_sha256: fad38b7e92a34815aa382a42cfd0fe607e1d54dc6d4c75fb04a31398fb2ec01f
+  anchors:
+    components:
+    - vault_compiler
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_checks
+    files:
+    - src/lorevault/checks.py
+    - tests/test_checks.py
+    - docs/checks.md
+  relates_to:
+  - ADR-0003
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T20:58:44+00:00'
+    source: OPR.99.0.3
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T20:58:44+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.3
+- id: ADR-0011
+  type: decision
+  title: LV-CHK-001 reference point is the latest live state_change with a non-exempt
+    role; no reference point gives info
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0011-lv-chk-001-reference-point-is-the-latest-live-state-change-w.md
+  content_sha256: cd071cc1b85a3cc2bafa28226145f44e5e488e7fb1d690db32cbe4143f34a61a
+  anchors:
+    components:
+    - vault_compiler
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_checks
+    files:
+    - src/lorevault/checks.py
+    - tests/test_checks.py
+    - docs/checks.md
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T20:58:44+00:00'
+    source: OPR.99.0.3
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T20:58:44+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.3
+- id: ADR-0012
+  type: decision
+  title: LV-CHK-003 reads an absent world_end as a single instant
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0012-lv-chk-003-reads-an-absent-world-end-as-a-single-instant.md
+  content_sha256: 686e0fcc35603518eb15cb82a14322c9582473cffac592f2bb3be636bf255a7a
+  anchors:
+    components:
+    - vault_compiler
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_checks
+    files:
+    - src/lorevault/checks.py
+    - tests/test_checks.py
+    - docs/checks.md
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T20:58:44+00:00'
+    source: OPR.99.0.3
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T20:58:44+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.3
+- id: ADR-0013
+  type: decision
+  title: The ingest quarantine gate is the delta of run_all_checks before and after
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0013-the-ingest-quarantine-gate-is-the-delta-of-run-all-checks-be.md
+  content_sha256: 4fed513654befefcc85a36d76075459889f3a65637be57da0b1e46e16f8103c4
+  anchors:
+    components:
+    - vault_compiler
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_checks
+    files:
+    - src/lorevault/checks.py
+    - tests/test_checks.py
+    - docs/checks.md
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T20:58:44+00:00'
+    source: OPR.99.0.3
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T20:58:44+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.3
+- id: ADR-0014
+  type: decision
+  title: The quarantine queue is quoted lorevault-queue blocks, written locked, durable
+    and byte-preserving
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0014-the-quarantine-queue-is-quoted-lorevault-queue-blocks-writte.md
+  content_sha256: 6c27ce564931443393b88afbd00a51549be54b823a65fee5ebad73464912cb69
+  anchors:
+    components:
+    - vault_compiler
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_checks
+    files:
+    - src/lorevault/checks.py
+    - tests/test_checks.py
+    - docs/checks.md
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T20:58:44+00:00'
+    source: OPR.99.0.3
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T20:58:44+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.3
+- id: ADR-0015
+  type: decision
+  title: LV-CHK-005 withholds only entities the observer has not yet cited, matched
+    as full casefolded terms
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0015-lv-chk-005-withholds-only-entities-the-observer-has-not-yet.md
+  content_sha256: 4686ba103c49831cd0cd23d1635c61e2fa6b6c79f5950f8cdb9e9ba93691fb8e
+  anchors:
+    components:
+    - vault_compiler
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_checks
+    files:
+    - src/lorevault/checks.py
+    - tests/test_checks.py
+    - docs/checks.md
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T20:58:44+00:00'
+    source: OPR.99.0.3
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T20:58:44+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.3

@@ -1,0 +1,5 @@
+**Context.** Entity `status` has no time axis, so LV-CHK-001's "later" needs a reference point. Recording a death as `kind: state_change` is not the norm: the sample vault records the duke's death as a plain `event`, and v0.4.0 never mentions `state_change` (Q1, RT-08).
+
+**Decision.** Q1 = B (lead, 12-31). The reference point of a `deceased` or `retired` entity X on calendar C is the max `world_start` over live `state_change` edges on C with `world_time` on which X holds at least one role outside {`flashback`, `corpse`, `memory`, `undead`, `mentioned`}. A later non-exempt appearance on C is `quarantine`. An X with no reference point on any calendar, but with a qualifying appearance, gets one `info` on its smallest such edge id ("appearances unchecked").
+
+**Consequences.** The blind spot is visible in `check` without ever quarantining; the sample vault gains one `info` (the duke). A posthumous mention does not move the reference point. `docs/checks.md` tells v0.4.0's writer to record deaths and retirements as `state_change` with `world_time`. Source: mission v030 §5.4, §5.10 R57; deviations V7, V8.

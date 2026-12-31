@@ -1,0 +1,5 @@
+**Context.** `quarantine/queue.md` is hand-annotated, non-derived state read by v0.5.0's exporter. The draft's write-and-replace could lose an append forever, empty the file after a crash, replace a symlink, reset the mode, misread a digits-only id as an int, brick on a DM's own `yaml` block, and miss CRLF fences (RT-04 to RT-07, RT-17, RT-18).
+
+**Decision.** Entries are fenced ```` ```yaml lorevault-queue ```` blocks (fences matched after stripping `\r` and whitespace; other blocks are text), with eight keys and every value double-quoted except a bare `null` `entity_id`. The writer resolves `realpath`, holds `fcntl.flock` on `<target>.lock`, copies existing bytes verbatim, appends LF text, `fsync`s the temp file, keeps the mode (`0600` when new), `os.replace`s, and `fsync`s the directory; a no-op writes nothing. `detected_at` comes from one injectable clock. The file only grows.
+
+**Consequences.** The format is an add-only contract in `docs/checks.md`. `fcntl` joins the import boundary (deviation V6), and stays within Linux and macOS. Source: mission v030 §5.5, §5.10 R53-R56, R66, R67.
