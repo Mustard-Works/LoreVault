@@ -2,15 +2,16 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
     The lorevault Python package (src layout): a local-first, Git-backed campaign
-    state engine for tabletop RPGs. At v0.1.0 slice 04 it holds __init__.py (module
-    docstring, __version__ = "0.1.0", and exports compile_vault and SchemaError via
-    __all__), schema.py, the record schema (see vault_schema), and compiler.py, the
-    vault compiler that turns a vault directory into a SQLite index (see vault_compiler).
+    state engine for tabletop RPGs. At v0.2.0 slice 02 it holds __init__.py (module
+    docstring, __version__ = "0.1.0", and exports compile_vault, SchemaError and what_does_observer_know
+    via __all__), schema.py, the record schema (see vault_schema), compiler.py, the
+    vault compiler that turns a vault directory into a SQLite index (see vault_compiler),
+    and queries.py, the observer-scoped read layer on that index (see vault_queries).
   inputs: []
   outputs: []
   edges:
@@ -20,9 +21,9 @@ nodes:
   provenance:
     last_slice: OPR.99.0.2.2
   review:
-    reviewed_at: '2026-12-31T20:14:41+00:00'
-    reviewed_by: audit:OPR.99.0.2.1
-    summary: reviewed; nothing patched
+    reviewed_at: '2026-12-31T20:21:20+00:00'
+    reviewed_by: audit:OPR.99.0.2.2
+    summary: patched description
 - id: package_scaffold
   dimension: Module
   status: clean
@@ -185,16 +186,51 @@ nodes:
     summary: reviewed; nothing patched
 - id: vault_queries
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_queries.py
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    Observer-scoped, point-in-time reads of a compiled index. src/lorevault/queries.py
+    (owned by the lorevault glob) imports only sqlite3 and typing, not compiler.py
+    or schema.py, and gives what_does_observer_know(conn, observer_id, as_of_session,
+    include_quarantined=False) -> list[dict], sorted by edge_id. It checks sqlite3.sqlite_version_info
+    >= (3, 25, 0) at call time (else RuntimeError naming the version), observer_id
+    a non-empty str (else ValueError), as_of_session an int that is not a bool (else
+    TypeError) in 0..2**63-1 (else ValueError). Visible statuses are canonical, plus
+    quarantined on request, bound as ? parameters from two fixed literals; retracted
+    is never returned. Both paths share the handoff's ROW_NUMBER CTE over observations
+    (observer = ?, known_from_session <= ?, latest session then highest id wins).
+    Observer path (every id but the exact string "dm"): the CTE joined to hyperedges
+    with session_recorded <= ?, returning edge_id, status, world_calendar, world_start,
+    world_end, observer, known_from_session, certainty, projection; it reads no kind,
+    summary, supersedes, provenance or incidence. Canon path ("dm"): visible hyperedges
+    LEFT JOIN the dm CTE (null dm fields where no dm observation is visible), plus
+    kind, summary, session_recorded, supersedes and incidences (a second SELECT, assembled
+    in Python, sorted by entity_id, role). Every query runs on a fresh cursor with
+    row_factory None, decodes bytes text as UTF-8, and only SELECTs, leaving the connection
+    unchanged. tests/test_queries.py covers AC1/AC2 on the sample vault with a recursive
+    leak walk, quarantine and retraction, the dm canon view, exact row keys with no
+    kind on observer rows, knowledge time, ties and lower certainty, input validation,
+    the version guard, connection hygiene under three row factories and bytes text,
+    source rules, determinism, and a canary sweep (dm and four observers, sessions
+    0-20, both settings); build_canary_vault is shared with slice 04.
+  inputs:
+  - data_type: compiled SQLite index (hyperedges, incidences, observations) on an
+      open sqlite3 connection
+    source_id: vault_compiler
+  outputs:
+  - data_type: list of observer or canon row dicts (mission v020 section 5.4 keys)
+    external: query_callers
   edges:
-    depends_on: []
+    depends_on:
+    - vault_compiler
     implements: []
     member_of:
     - lorevault
   provenance:
     last_slice: OPR.99.0.2.2
+  review:
+    reviewed_at: '2026-12-31T20:21:20+00:00'
+    reviewed_by: audit:OPR.99.0.2.2
+    summary: patched description, inputs, outputs, edges.depends_on, edges.implements,
+      edges.member_of
