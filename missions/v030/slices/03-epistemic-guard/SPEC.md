@@ -10,7 +10,7 @@ intent: "Implement LV-CHK-005 (D8 withheld-name leaks and D9 uncited first menti
 depends_on: [OPR.99.0.3.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_checks
 parent: lorevault
 hacf_touches: [src/lorevault/checks.py, tests/test_checks.py]
@@ -71,11 +71,11 @@ asserts it as written. A different list is a finding for the lead, not a reason 
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: Index the citations: (observer, entity) → the sorted `known_from_session` values from
+- [x] Task 1: Index the citations: (observer, entity) → the sorted `known_from_session` values from
   live edges' observations.
-- [ ] Task 2: `_chk_005`: the D8 pass and the D9 pass, one compiled pattern per term.
-- [ ] Task 3: T5, covering every US5 case.
-- [ ] Task 4: T9: compile `tests/fixtures/sample_vault` into `tmp_path`, then assert the whole
+- [x] Task 2: `_chk_005`: the D8 pass and the D9 pass, one compiled pattern per term.
+- [x] Task 3: T5, covering every US5 case.
+- [x] Task 4: T9: compile `tests/fixtures/sample_vault` into `tmp_path`, then assert the whole
   five-item list.
 - [ ] Task 5: Run `tests/test_checks.py` and the whole suite through the lease. Record the
   sample-vault warning count (4) and the `info` count (1) in the proof (mission §7).

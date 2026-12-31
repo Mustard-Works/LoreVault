@@ -891,3 +891,346 @@ def test_003_an_item_split_across_a_merged_id_collides(tmp_path):
             severity="info",
         ),
     ]
+
+
+# --- T5: LV-CHK-005 ---------------------------------------------------------------------------
+
+SAMPLE_VAULT = Path(__file__).resolve().parent / "fixtures" / "sample_vault"
+VANCE = "npc:vance"
+FRIEND = "npc:friend"
+
+
+def w(observer, k, edge, who, term):
+    """A D8 warn: a withheld name appears in a projection."""
+    summary = f"{observer} observation at session {k} on {edge} names withheld {who} as '{term}'"
+    return q("LV-CHK-005", edge, summary, who, severity="warn")
+
+
+def c(observer, k, edge, who):
+    """A D9 warn: an entity cited before any earlier citation by the observer."""
+    summary = (
+        f"{observer} observation at session {k} on {edge} cites {who}"
+        f" before any earlier {observer} observation"
+    )
+    return q("LV-CHK-005", edge, summary, who, severity="warn")
+
+
+def vance_entities(name="Lord Vance", aliases=("The Pale Chamberlain", "'Ka")):
+    return [entity(VANCE, name, aliases=list(aliases)), entity(FRIEND, "Friend")]
+
+
+def leak(text, observer="party", k=5, rec=5, edge="evt:e", **extra):
+    """An edge on Vance and a friend, with one observation of ``observer`` and no ``about``."""
+    return event(
+        edge,
+        rec,
+        incidences=[(VANCE, "subject"), (FRIEND, "witness")],
+        observations=[(observer, k, "certain", text)],
+        **extra,
+    )
+
+
+def test_005_a_name_match_fires_with_the_name_as_the_term(tmp_path):
+    events = [leak("The party hears that Lord Vance fled.")]
+    found = checks_of(tmp_path, vance_entities(), events)
+    assert found == [w("party", 5, "evt:e", VANCE, "Lord Vance")]
+
+
+def test_005_an_alias_match_fires_with_the_alias_as_the_term(tmp_path):
+    events = [leak("The Pale Chamberlain fled.")]
+    found = checks_of(tmp_path, vance_entities(), events)
+    assert found == [w("party", 5, "evt:e", VANCE, "The Pale Chamberlain")]
+
+
+def test_005_the_name_comes_before_the_aliases(tmp_path):
+    events = [leak("The Pale Chamberlain, Lord Vance, fled.")]
+    found = checks_of(tmp_path, vance_entities(), events)
+    assert found == [w("party", 5, "evt:e", VANCE, "Lord Vance")]
+
+
+def test_005_the_public_observer_fires_and_the_term_keeps_its_case(tmp_path):
+    events = [leak("LORD VANCE FLED.", observer="public")]
+    found = checks_of(tmp_path, vance_entities(), events)
+    assert found == [w("public", 5, "evt:e", VANCE, "Lord Vance")]
+
+
+def test_005_only_a_whole_term_matches(tmp_path):
+    entities = vance_entities(name="Vance", aliases=())
+    assert checks_of(tmp_path, entities, [leak("Vancekin fled.")]) == []
+    assert checks_of(tmp_path / "b", entities, [leak("Unvance fled.")]) == []
+    found = checks_of(tmp_path / "c", entities, [leak("Vance, fled.")])
+    assert found == [w("party", 5, "evt:e", VANCE, "Vance")]
+
+
+def test_005_a_partial_name_does_not_match(tmp_path):
+    events = [leak("Vance fled, and so did the Pale one.")]
+    assert checks_of(tmp_path, vance_entities(), events) == []
+
+
+def test_005_a_name_with_a_non_word_edge_matches_at_that_edge(tmp_path):
+    found = checks_of(tmp_path, vance_entities(), [leak("Then 'Ka rose.")])
+    assert found == [w("party", 5, "evt:e", VANCE, "'Ka")]
+    found = checks_of(tmp_path / "b", vance_entities(), [leak("Then ('Ka) rose.")])
+    assert found == [w("party", 5, "evt:e", VANCE, "'Ka")]
+    assert checks_of(tmp_path / "c", vance_entities(), [leak("Then Ka rose.")]) == []
+
+
+def test_005_regex_metacharacters_in_a_name_are_literal(tmp_path):
+    entities = vance_entities(name="V.nce", aliases=())
+    assert checks_of(tmp_path, entities, [leak("Vance fled.")]) == []
+    found = checks_of(tmp_path / "b", entities, [leak("V.nce fled.")])
+    assert found == [w("party", 5, "evt:e", VANCE, "V.nce")]
+
+
+def test_005_an_earlier_citation_means_not_withheld(tmp_path):
+    events = [
+        event(
+            "evt:a",
+            1,
+            incidences=[(VANCE, "subject")],
+            observations=[("party", 1, "certain", "The party meets him.", [VANCE])],
+        ),
+        leak("The party hears that Lord Vance fled."),
+    ]
+    found = checks_of(tmp_path, vance_entities(), events)
+    assert found == [c("party", 1, "evt:a", VANCE)]
+
+
+def test_005_a_citation_in_the_same_session_also_silences_d8(tmp_path):
+    events = [
+        event(
+            "evt:a",
+            5,
+            incidences=[(VANCE, "subject")],
+            observations=[("party", 5, "certain", "The party meets him.", [VANCE])],
+        ),
+        leak("The party hears that Lord Vance fled."),
+    ]
+    found = checks_of(tmp_path, vance_entities(), events)
+    assert found == [c("party", 5, "evt:a", VANCE)]
+
+
+def test_005_a_later_citation_does_not_silence_d8(tmp_path):
+    events = [
+        leak("The party hears that Lord Vance fled."),
+        event(
+            "evt:z",
+            9,
+            incidences=[(VANCE, "subject")],
+            observations=[("party", 9, "certain", "The party meets him.", [VANCE])],
+        ),
+    ]
+    found = checks_of(tmp_path, vance_entities(), events)
+    assert found == [w("party", 5, "evt:e", VANCE, "Lord Vance"), c("party", 9, "evt:z", VANCE)]
+
+
+def test_005_the_observation_own_about_counts_as_a_citation(tmp_path):
+    events = [
+        event(
+            "evt:e",
+            5,
+            incidences=[(VANCE, "subject")],
+            observations=[("party", 5, "certain", "Lord Vance fled.", [VANCE])],
+        )
+    ]
+    found = checks_of(tmp_path, vance_entities(), events)
+    assert found == [c("party", 5, "evt:e", VANCE)]
+
+
+def test_005_another_observers_citation_does_not_count(tmp_path):
+    events = [
+        event(
+            "evt:a",
+            1,
+            incidences=[(VANCE, "subject")],
+            observations=[("public", 1, "certain", "A rumour.", [VANCE])],
+        ),
+        leak("The party hears that Lord Vance fled."),
+    ]
+    found = checks_of(tmp_path, vance_entities(), events)
+    assert found == [c("public", 1, "evt:a", VANCE), w("party", 5, "evt:e", VANCE, "Lord Vance")]
+
+
+def test_005_a_dm_about_entity_is_a_candidate(tmp_path):
+    events = [
+        event(
+            "evt:e",
+            5,
+            incidences=[(FRIEND, "witness")],
+            observations=[
+                ("dm", 5, "certain", "The friend knows.", [VANCE]),
+                ("party", 5, "certain", "The party hears that Lord Vance fled."),
+            ],
+        )
+    ]
+    found = checks_of(tmp_path, vance_entities(), events)
+    assert found == [w("party", 5, "evt:e", VANCE, "Lord Vance")]
+
+
+def test_005_an_entity_on_no_candidate_list_is_not_checked(tmp_path):
+    events = [
+        event(
+            "evt:e",
+            5,
+            incidences=[(FRIEND, "witness")],
+            observations=[("party", 5, "certain", "Lord Vance fled.")],
+        )
+    ]
+    assert checks_of(tmp_path, vance_entities(), events) == []
+
+
+def test_005_superseded_and_quarantined_citations_do_not_count(tmp_path):
+    events = [
+        event(
+            "evt:old",
+            1,
+            incidences=[(VANCE, "subject")],
+            observations=[("party", 1, "certain", "The party meets him.", [VANCE])],
+        ),
+        event("evt:new", 2, supersedes="evt:old", incidences=[(FRIEND, "witness")]),
+        event(
+            "evt:q",
+            1,
+            status="quarantined",
+            incidences=[(VANCE, "subject")],
+            observations=[("party", 1, "certain", "The party meets him.", [VANCE])],
+        ),
+        leak("The party hears that Lord Vance fled."),
+    ]
+    found = checks_of(tmp_path, vance_entities(), events)
+    assert found == [w("party", 5, "evt:e", VANCE, "Lord Vance")]
+
+
+def test_005_a_superseded_edge_itself_is_not_checked(tmp_path):
+    events = [
+        leak("The party hears that Lord Vance fled.", edge="evt:old", rec=1, k=1),
+        event("evt:new", 2, supersedes="evt:old", incidences=[(FRIEND, "witness")]),
+    ]
+    assert checks_of(tmp_path, vance_entities(), events) == []
+
+
+def test_005_a_never_cited_pc_fires_and_a_cited_pc_does_not(tmp_path):
+    wren = "pc:wren"
+    entities = vance_entities() + [entity(wren, "Wren Ashgrove", kind="pc")]
+    feast = event(
+        "evt:f",
+        5,
+        incidences=[(wren, "guest")],
+        observations=[("party", 5, "certain", "Wren Ashgrove bows.")],
+    )
+    assert checks_of(tmp_path, entities, [feast]) == [w("party", 5, "evt:f", wren, "Wren Ashgrove")]
+    cite = event(
+        "evt:a",
+        1,
+        incidences=[(wren, "guest")],
+        observations=[("party", 1, "certain", "The party arrives.", [wren])],
+    )
+    found = checks_of(tmp_path / "b", entities, [cite, feast])
+    assert found == [c("party", 1, "evt:a", wren)]
+
+
+def test_005_a_pc_observer_is_not_the_party(tmp_path):
+    events = [leak("Lord Vance fled.", observer="pc:wren")]
+    assert checks_of(tmp_path, vance_entities(), events) == []
+
+
+def test_005_an_uncited_first_mention_warns(tmp_path):
+    events = [
+        event(
+            "evt:e",
+            5,
+            incidences=[(VANCE, "subject")],
+            observations=[("party", 5, "certain", "The party meets him.", [VANCE])],
+        )
+    ]
+    assert checks_of(tmp_path, vance_entities(), events) == [c("party", 5, "evt:e", VANCE)]
+
+
+def test_005_a_strictly_earlier_citation_silences_d9(tmp_path):
+    events = [
+        event(
+            f"evt:{k}",
+            k,
+            incidences=[(VANCE, "subject")],
+            observations=[("party", k, "certain", "The party meets him.", [VANCE])],
+        )
+        for k in (3, 6)
+    ]
+    assert checks_of(tmp_path, vance_entities(), events) == [c("party", 3, "evt:3", VANCE)]
+
+
+def test_005_the_introduced_role_exempts_d9(tmp_path):
+    events = [
+        event(
+            "evt:e",
+            5,
+            incidences=[(VANCE, "introduced")],
+            observations=[("party", 5, "certain", "The party meets him.", [VANCE])],
+        )
+    ]
+    assert checks_of(tmp_path, vance_entities(), events) == []
+
+
+def test_005_the_introduced_role_is_per_entity_and_per_edge(tmp_path):
+    events = [
+        event(
+            "evt:e",
+            5,
+            incidences=[(VANCE, "introduced"), (FRIEND, "witness")],
+            observations=[("party", 5, "certain", "Both are met.", [VANCE, FRIEND])],
+        )
+    ]
+    assert checks_of(tmp_path, vance_entities(), events) == [c("party", 5, "evt:e", FRIEND)]
+
+
+def test_005_a_same_session_pair_on_different_edges_both_warn(tmp_path):
+    events = [
+        event(
+            edge,
+            5,
+            incidences=[(VANCE, "subject")],
+            observations=[("party", 5, "certain", "The party meets him.", [VANCE])],
+        )
+        for edge in ("evt:a", "evt:b")
+    ]
+    found = checks_of(tmp_path, vance_entities(), events)
+    assert found == [c("party", 5, "evt:a", VANCE), c("party", 5, "evt:b", VANCE)]
+
+
+def test_005_other_observers_never_fire(tmp_path):
+    for n, observer in enumerate(("faction:guild", "pc:wren", "dm", "Party", "party ")):
+        event_ = event(
+            "evt:e",
+            5,
+            incidences=[(VANCE, "subject")],
+            observations=[(observer, 5, "certain", "Lord Vance fled.", [VANCE])],
+        )
+        assert checks_of(tmp_path / str(n), vance_entities(), [event_]) == []
+
+
+# --- T9: the sample vault ---------------------------------------------------------------------
+
+
+def test_the_sample_vault_gives_the_pinned_five_conflicts(tmp_path):
+    conn = compile_vault(SAMPLE_VAULT, tmp_path / "index.db")
+    try:
+        found = run_all_checks(conn)
+    finally:
+        conn.close()
+    assert found == [
+        Conflict(
+            "LV-CHK-001",
+            "info",
+            "evt:duke_poisoned",
+            "npc:duke_aldric is deceased but has no live state_change with world time;"
+            " its appearances are unchecked",
+            "npc:duke_aldric",
+        ),
+        c("party", 12, "evt:duke_poisoned", "faction:rival_faction"),
+        c("party", 14, "evt:duke_poisoned", "npc:lord_vance"),
+        c("party", 9, "evt:harvest_feast", "location:castle_marrow"),
+        c("party", 9, "evt:harvest_feast", "npc:duke_aldric"),
+    ]
+    assert [f.severity for f in found].count("warn") == 4
+    assert [f.severity for f in found].count("info") == 1
+    assert "quarantine" not in {f.severity for f in found}

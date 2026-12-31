@@ -472,9 +472,79 @@ def _chk_004(index: _Index) -> list[Conflict]:
     return found
 
 
+_OBSERVERS_005 = frozenset({"party", "public"})
+
+
+def _citations(index: _Index, live: frozenset[str]) -> dict[tuple[str, str], list[int]]:
+    """Map (observer, entity) to the sorted ``known_from_session`` values that cite it.
+
+    Only observations on live edges count (D1): a superseded or non-canonical edge cites nothing.
+    "Cites" means the entity is in the observation's ``about`` (v0.2.0 Q2 = A).
+    """
+    cited: dict[tuple[str, str], list[int]] = {}
+    for edge_id in sorted(live):
+        for o in index.observations.get(edge_id, ()):
+            for entity_id in o.about:
+                cited.setdefault((o.observer, entity_id), []).append(o.known_from)
+    for sessions in cited.values():
+        sessions.sort()
+    return cited
+
+
 def _chk_005(index: _Index) -> list[Conflict]:
-    """LV-CHK-005, epistemic leakage. Not built yet."""
-    return []
+    """LV-CHK-005: a party or public observation leaks a withheld name or cites out of turn.
+
+    Only the observers exactly ``party`` and ``public`` are checked, on live edges (D8, D9, R59,
+    R61). D8: an entity incident on the edge, or in the ``about`` of its ``dm`` observations, that
+    the observer has not cited at ``known_from_session <= k`` is withheld, and a projection that
+    contains its name or one of its aliases (casefolded, whole term, no ``\\b``) warns. D9: an
+    ``about`` entity with no strictly earlier citation by the observer, and no ``introduced`` role
+    on the edge, warns.
+    """
+    live = _live_edges(index.edges)
+    cited = _citations(index, live)
+    found: list[Conflict] = []
+    for edge_id in sorted(live):
+        observations = index.observations.get(edge_id, ())
+        incident = {entity_id for entity_id, _role in index.incidences.get(edge_id, ())}
+        introduced = {
+            entity_id
+            for entity_id, role in index.incidences.get(edge_id, ())
+            if role == "introduced"
+        }
+        candidates = set(incident)
+        for o in observations:
+            if o.observer == "dm":
+                candidates.update(o.about)
+        for o in observations:
+            if o.observer not in _OBSERVERS_005:
+                continue
+            haystack = o.projection.casefold()
+            for entity_id in sorted(candidates):
+                entity = index.entities.get(entity_id)
+                sessions = cited.get((o.observer, entity_id), ())
+                if entity is None or any(k <= o.known_from for k in sessions):
+                    continue
+                for term in (entity.name, *entity.aliases):
+                    if term == "":
+                        continue
+                    pattern = r"(?<!\w)" + re.escape(term.casefold()) + r"(?!\w)"
+                    if re.search(pattern, haystack):
+                        summary = (
+                            f"{o.observer} observation at session {o.known_from} on {edge_id}"
+                            f" names withheld {entity_id} as '{term}'"
+                        )
+                        found.append(_conflict("LV-CHK-005", "warn", edge_id, summary, entity_id))
+                        break
+            for entity_id in sorted(set(o.about)):
+                earlier = any(k < o.known_from for k in cited.get((o.observer, entity_id), ()))
+                if not earlier and entity_id not in introduced:
+                    summary = (
+                        f"{o.observer} observation at session {o.known_from} on {edge_id}"
+                        f" cites {entity_id} before any earlier {o.observer} observation"
+                    )
+                    found.append(_conflict("LV-CHK-005", "warn", edge_id, summary, entity_id))
+    return found
 
 
 def _chk_006(index: _Index) -> list[Conflict]:
