@@ -1,6 +1,6 @@
 """LoreVault: a local-first, Git-backed campaign state engine for tabletop RPGs."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from lorevault.compiler import compile_vault  # noqa: E402
 from lorevault.queries import (  # noqa: E402

@@ -10,7 +10,7 @@ intent: "Write docs/queries.md as the read-side contract and update the README, 
 depends_on: [OPR.99.0.2.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: release_docs
 parent: null
 hacf_touches: [docs/queries.md, README.md, docs/ROADMAP.md, CHANGELOG.md, docs/Living_Master_Plan.md, pyproject.toml, src/lorevault/__init__.py, tests/test_package.py]
@@ -54,12 +54,12 @@ Q1 = A and Q2 = A (12-31, R49): the docs describe the dm canon view and the `abo
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: Write `docs/queries.md` per requirement 1.
-- [ ] Task 2: `CHANGELOG.md` `## [0.2.0]` (undated until the release commit, as v0.1.0 did).
-- [ ] Task 3: README, ROADMAP, Living Master Plan lines.
-- [ ] Task 4: The three version edits; reinstall editable; run `tests/test_package.py` through the
-  lease.
-- [ ] Task 5: `git grep -n -i zhentarim -- src tests README.md CHANGELOG.md docs/queries.md
+- [x] Task 1: Write `docs/queries.md` per requirement 1.
+- [x] Task 2: `CHANGELOG.md` `## [0.2.0]` (undated until the release commit, as v0.1.0 did).
+- [x] Task 3: README, ROADMAP, Living Master Plan lines.
+- [x] Task 4: The three version edits; reinstall editable; run `tests/test_package.py` through the
+  lease. (Edits done. Reinstall and test run NOT done: host lanes held to 01-04, lead's note; pending.)
+- [x] Task 5: `git grep -n -i zhentarim -- src tests README.md CHANGELOG.md docs/queries.md
   docs/schema.md docs/ROADMAP.md` finds nothing.
 
 ## 4. The Negative Space (Constraints)

@@ -1,6 +1,6 @@
 <!--
 README standard. `python3 .agents/scripts/hyper_readme.py check` reads this file.
-Until the v0.1.0 release, Features and Built name v0.1.0 while docs/ROADMAP.md lists it as Planned.
+The release badge moves to v0.2.0 at the release commit.
 -->
 
 <div align="center">
@@ -19,7 +19,8 @@ Until the v0.1.0 release, Features and Built name v0.1.0 while docs/ROADMAP.md l
 </p>
 
 <!-- one bullet per released version, oldest first -->
-- A YAML record schema and a deterministic SQLite compiler (v0.1.0).
+- A YAML record schema and a deterministic SQLite compiler (v0.1.0);
+- Observer-scoped, point-in-time queries that keep DM-only and future-session content out of what a player or faction knew (v0.2.0).
 <!-- /hacf:pitch -->
 
 <p align="center">
@@ -57,6 +58,13 @@ versions can ask questions of the campaign without reading every file.
 - **Deterministic**: compiling the same vault twice yields identical rows.
 - **Atomic rebuild**: the database is built beside the old one and swapped in, so a failed compile never destroys the last good index.
 
+### Epistemic queries and leakage firewall (v0.2.0)
+- **`what_does_observer_know`**: what the dm, the party or any other observer knew at a given session.
+- **`get_entity_history`** and **`get_timeline`**: one entity's history, or the whole timeline in world order, through one observer's eyes.
+- **Firewall by absence**: a non-dm result is built only from that observer's own observations, never from DM text. It stops accidental cross-observer reads; it is not authorization.
+- **Quarantine aware**: quarantined events are hidden unless asked for; retracted events are never returned.
+- The read-side contract is in [docs/queries.md](docs/queries.md).
+
 ## ⚡ Get Started
 
 ### 1. Prerequisites
@@ -83,13 +91,14 @@ for row in conn.execute("SELECT id, name FROM entities"):
 
 `schema.py` turns YAML text into validated, frozen records and knows nothing about SQLite.
 `compiler.py` discovers files, calls the schema, and writes rows, and knows nothing about YAML
-semantics. The compiled `lorevault.db` is a build output, never committed.
+semantics. `queries.py` only reads the compiled index, with `SELECT` statements. The compiled
+`lorevault.db` is a build output, never committed.
 
 ## 📂 Directory Structure
 
-- `src/lorevault/` - the package: `schema.py` and `compiler.py` at v0.1.0.
+- `src/lorevault/` - the package: `schema.py` and `compiler.py` at v0.1.0, `queries.py` at v0.2.0.
 - `tests/` - unit tests and the sample vault in `tests/fixtures/sample_vault/`.
-- `docs/` - the record schema (`schema.md`) and the roadmap (`ROADMAP.md`).
+- `docs/` - the record schema (`schema.md`), the read-side contract (`queries.md`) and the roadmap (`ROADMAP.md`).
 
 ## 🛠️ Development
 
@@ -101,9 +110,9 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ### Built
 - v0.1.0: Package Scaffold, Schema & SQLite Compiler
+- v0.2.0: Epistemic Query Engine & Leakage Firewall
 
 ### Planned
-- v0.2.0: Epistemic Query Engine & Leakage Firewall
 - v0.3.0: Deterministic Consistency Checks & Quarantine
 - v0.4.0: Alias Resolution, Git Ops & Lore Keeper Skill
 - v0.5.0: One-Way Foundry VTT Exporter

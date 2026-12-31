@@ -27,7 +27,7 @@
 - [x] Step 1b: Confirm optimistic auto-commit + quarantine safeguard and MIT license. (Completed 2026-12-27)
 - [x] Step 2: Finalize the formal data model specification (`schema.md`). (Completed 2026-12-27)
 - [x] Step 3: Scaffold the standalone `lorevault` Python package (`pyproject.toml`, MIT license, `src/lorevault/compiler.py`). (Approved at planning level 2026-12-27)
-- [x] Step 4: Define point-in-time masked query function (`what_does_observer_know`) and leakage test fixture. (Approved at planning level 2026-12-27)
+- [x] Step 4: Define point-in-time masked query function (`what_does_observer_know`) and leakage test fixture. (Approved at planning level 2026-12-27; built in v0.2.0 as `lorevault.queries`, with the `dm` canon view and the observation `about` list recorded in `CHANGELOG.md` and `docs/queries.md`)
 - [x] Step 5: Lock the Lore Keeper skill specification (`SKILL.md`). (Approved at planning level 2026-12-27)
 - [x] Step 6: Lock deterministic consistency check rules (`src/lorevault/checks.py`, `LV-CHK-001` through `LV-CHK-006`) and quarantine payload format. (Approved at planning level 2026-12-27)
 - [x] Step 7: Lock the one-way Foundry VTT export mapping (`src/lorevault/exporter/foundry.py`) for visibility-masked journals, entity compendiums, and deterministic 16-char IDs. (Approved at planning level 2026-12-27)
@@ -57,3 +57,4 @@
 - 2026-12-27: Approved and locked Step 6 consistency check rule matrix; drafted Step 7 one-way Foundry VTT export mapping.
 - 2026-12-27: Approved and locked Step 7 one-way Foundry VTT export mapping; v1 planning architecture complete across all 4 phases.
 - 2026-12-28: Released v0.1.0 (package scaffold, schema, SQLite compiler, sample vault); recorded the fictional-calendar and timed-condition "Later" items and the add-only status rule.
+- 2026-12-31: Built v0.2.0 (observer-scoped queries, leakage firewall, `about` list on observations, `docs/queries.md`); deviations from the handoff are listed in `CHANGELOG.md`. Release date follows the tag.

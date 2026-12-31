@@ -17,6 +17,6 @@
 | OPR.99.0.2.2 | 02-observer-know | audited |  | 2026-12-31T20:21:50+00:00 audited |
 | OPR.99.0.2.3 | 03-observation-about | audited | OPR.99.0.2.1 | 2026-12-31T20:28:10+00:00 audited |
 | OPR.99.0.2.4 | 04-history-timeline | audited | OPR.99.0.2.2, OPR.99.0.2.3 | 2026-12-31T20:34:16+00:00 audited |
-| OPR.99.0.2.5 | 05-read-docs | compiled | OPR.99.0.2.4 | 2026-12-31T18:49:55+00:00 compiled |
+| OPR.99.0.2.5 | 05-read-docs | executed | OPR.99.0.2.4 | 2026-12-31T20:36:41+00:00 executed |
 | OPR.99.0.2.6 | 06-release-gate | compiled | OPR.99.0.2.5 | 2026-12-31T18:49:55+00:00 compiled |
 <!-- END HACF GENERATED: slice-table -->
