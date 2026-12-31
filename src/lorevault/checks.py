@@ -4,16 +4,27 @@
 loaded rows and returns typed ``Conflict`` records in one fixed order. It never writes: the
 caller's connection is left as it was. Checks report and never repair.
 
-This module imports only ``sqlite3``, ``dataclasses``, ``typing``, ``json`` and ``re`` so far; the
-rest of the allowed set (mission v030 section 5.1) arrives with the queue writer. It does not
-import ``compiler``, ``schema`` or ``queries``.
+``append_quarantine_queue`` is the one writer: it appends quarantine conflicts to the DM's
+Markdown queue file, idempotently and durably, and never alters the DM's text.
+
+This module imports only the set allowed by mission v030 section 5.1: ``sqlite3``,
+``dataclasses``, ``typing``, ``datetime``, ``fcntl``, ``hashlib``, ``os``, ``pathlib``, ``re``,
+``secrets``, ``json`` and ``yaml``. It does not import ``compiler``, ``schema`` or ``queries``.
 """
 
+import fcntl
+import hashlib
 import json
+import os
 import re
+import secrets
 import sqlite3
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Literal
+
+import yaml
 
 # Mirrored from schema.py (ENTITY_STATUSES); tests/test_checks.py asserts the two stay equal.
 ENTITY_STATUSES = ("active", "retired", "deceased", "merged", "destroyed", "consumed")
@@ -599,3 +610,226 @@ def run_all_checks(conn: sqlite3.Connection) -> list[Conflict]:
         found.extend(rule(index))
     found.sort(key=lambda c: (c.rule_id, c.event_id, c.entity_id or "", c.summary))
     return list(dict.fromkeys(found))
+
+
+# --- the quarantine queue ---------------------------------------------------------------------
+
+_FENCE_OPEN = "```yaml lorevault-queue"
+_FENCE_CLOSE = "```"
+_QUEUE_KEYS = (
+    "id",
+    "rule_id",
+    "severity",
+    "event_id",
+    "entity_id",
+    "summary",
+    "detected_at",
+    "status",
+)
+_NO_FOLD = 2**31  # a width PyYAML's emitter never reaches, so a scalar stays on one line
+_QUEUE_HEADER = (
+    "# LoreVault quarantine queue\n"
+    "\n"
+    "Entries are appended by `lorevault.checks.append_quarantine_queue`. Each entry is one fenced"
+    " block\n"
+    "whose info string is `yaml lorevault-queue`; other text, other code blocks included, is"
+    " ignored by\n"
+    "tools and kept as written. This file is DM-only: never place it in a party-exported"
+    " directory.\n"
+)
+
+
+def _entry_id(conflict: Conflict) -> str:
+    """The queue id of a conflict (D14): 16 hex characters of the SHA-256 of its identity.
+
+    The fields are ``rule_id``, ``severity``, ``event_id``, ``entity_id`` and ``summary`` joined by
+    ``\\x1f``; an absent ``entity_id`` is the empty string, which ``Conflict`` never allows.
+    """
+    parts = (
+        conflict.rule_id,
+        conflict.severity,
+        conflict.event_id,
+        conflict.entity_id or "",
+        conflict.summary,
+    )
+    return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:16]
+
+
+def _utcnow() -> datetime:
+    """The clock for ``detected_at``: the current UTC time. Tests monkeypatch this (R66)."""
+    return datetime.now(timezone.utc)
+
+
+def _quote(text: str) -> str:
+    """One YAML double-quoted scalar on one line, from PyYAML's emitter (R55).
+
+    ``yaml.safe_load`` reads it back as exactly ``text``, whatever ``text`` holds: a quote, a
+    backslash, a newline, three backticks or a leading ``*`` are all escaped inside the quotes.
+    """
+    emitted = yaml.dump(
+        text,
+        Dumper=yaml.SafeDumper,
+        default_style='"',
+        allow_unicode=True,
+        width=_NO_FOLD,
+    )
+    emitted = emitted[:-1] if emitted.endswith("\n") else emitted
+    if "\n" in emitted or not (len(emitted) >= 2 and emitted[0] == emitted[-1] == '"'):
+        raise ValueError("could not emit a one-line double-quoted scalar")
+    return emitted
+
+
+def _read_queue(data: bytes) -> set[str]:
+    """The ids of every ``yaml lorevault-queue`` block in a queue file's bytes (R56).
+
+    A line opens an entry when, after ``rstrip("\\r\\n \\t")``, it is exactly the fence
+    ```` ```yaml lorevault-queue ````; the entry closes at the next line that strips to
+    ```` ``` ````. Every other line, other blocks and a bare ```` ```yaml ```` included, is text.
+
+    Raises:
+        ValueError: A queue block is not closed, does not parse, is not a mapping or has no ``str``
+            ``id``. The message names the line number of the block's opening fence.
+    """
+    ids: set[str] = set()
+    lines = data.decode("utf-8", errors="replace").split("\n")
+    number = 0
+    while number < len(lines):
+        if lines[number].rstrip("\r\n \t") != _FENCE_OPEN:
+            number += 1
+            continue
+        opened = number + 1  # 1-based line of the fence
+        body: list[str] = []
+        number += 1
+        while number < len(lines) and lines[number].rstrip("\r\n \t") != _FENCE_CLOSE:
+            body.append(lines[number])
+            number += 1
+        if number >= len(lines):
+            raise ValueError(f"queue block at line {opened} is not closed")
+        number += 1  # past the closing fence
+        try:
+            entry = yaml.safe_load("\n".join(body))
+        except yaml.YAMLError as error:
+            raise ValueError(f"queue block at line {opened} does not parse: {error}") from None
+        if not isinstance(entry, dict):
+            raise ValueError(f"queue block at line {opened} is not a mapping")
+        if not isinstance(entry.get("id"), str):
+            raise ValueError(f"queue block at line {opened} has no string id")
+        ids.add(entry["id"])
+    return ids
+
+
+def _entry_text(conflict: Conflict, entry_id: str, detected_at: str) -> str:
+    """One queue entry: the fenced block with the eight keys in order, LF line ends (R55)."""
+    values = (
+        _quote(entry_id),
+        _quote(conflict.rule_id),
+        _quote(conflict.severity),
+        _quote(conflict.event_id),
+        "null" if conflict.entity_id is None else _quote(conflict.entity_id),
+        _quote(conflict.summary),
+        _quote(detected_at),
+        _quote("open"),
+    )
+    body = "".join(f"{key}: {value}\n" for key, value in zip(_QUEUE_KEYS, values))
+    return f"{_FENCE_OPEN}\n{body}{_FENCE_CLOSE}\n"
+
+
+def _fsync_directory(directory: str) -> None:
+    fd = os.open(directory, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def _replace_durably(target: str, data: bytes, mode: int | None) -> None:
+    """Write ``data`` to ``target`` through a same-directory temp file (R54).
+
+    The temp file is ``fsync``ed and given ``mode`` (a new file keeps ``0600``), swapped in with
+    ``os.replace``, and the directory is ``fsync``ed.
+    """
+    directory = os.path.dirname(target)
+    tmp = os.path.join(directory, f".{os.path.basename(target)}.tmp-{secrets.token_hex(8)}")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        if mode is not None:
+            os.chmod(tmp, mode)
+        os.replace(tmp, target)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+        raise
+    _fsync_directory(directory)
+
+
+def append_quarantine_queue(queue_path: str | os.PathLike[str], conflicts: list[Conflict]) -> None:
+    """Append quarantine conflicts to the DM's queue file as quoted ``lorevault-queue`` blocks.
+
+    Only ``severity == "quarantine"`` is written (D13). An entry whose ``id`` (D14) is already in
+    the file, whatever its ``status``, is skipped, so a second call changes nothing. The existing
+    bytes are copied verbatim and new text is appended with LF; the header is written only when
+    the file is created. The write is atomic and durable, under an exclusive ``flock`` on the
+    sidecar ``<target>.lock`` (R53, R54).
+
+    Args:
+        queue_path: The queue file; a symlink is resolved and written through.
+        conflicts: A list of ``Conflict``; new entries go in D12 order.
+
+    Raises:
+        TypeError: ``conflicts`` is not a ``list`` of ``Conflict``.
+        IsADirectoryError: The resolved path is a directory.
+        ValueError: An existing queue block does not parse. Nothing is written.
+    """
+    if not isinstance(conflicts, list) or not all(isinstance(c, Conflict) for c in conflicts):
+        raise TypeError("conflicts must be a list of Conflict")
+    target = os.path.realpath(os.fspath(Path(queue_path)))
+    if os.path.isdir(target):
+        raise IsADirectoryError(f"queue path is a directory: {target}")
+    wanted = sorted(
+        (c for c in conflicts if c.severity == "quarantine"),
+        key=lambda c: (c.rule_id, c.event_id, c.entity_id or "", c.summary),
+    )
+    if not wanted:
+        return
+
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    lock_fd = os.open(target + ".lock", os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        try:
+            with open(target, "rb") as handle:
+                existing: bytes | None = handle.read()
+        except FileNotFoundError:
+            existing = None
+        known = _read_queue(existing or b"")
+        detected_at = _utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+        fresh: list[str] = []
+        for conflict in wanted:
+            entry_id = _entry_id(conflict)
+            if entry_id in known:
+                continue
+            known.add(entry_id)
+            fresh.append(_entry_text(conflict, entry_id, detected_at))
+        if not fresh:
+            return
+        if existing is None:
+            data = (_QUEUE_HEADER + "\n" + "\n".join(fresh)).encode("utf-8")
+            mode = None
+        else:
+            # Keep one blank line between blocks; the existing bytes stay as they are.
+            gap = b""
+            if existing and not existing.endswith(b"\n"):
+                gap = b"\n\n"
+            elif existing and not existing.endswith((b"\n\n", b"\n\r\n")):
+                gap = b"\n"
+            data = existing + gap + "\n".join(fresh).encode("utf-8")
+            mode = os.stat(target).st_mode & 0o7777
+        _replace_durably(target, data, mode)
+    finally:
+        os.close(lock_fd)  # closing drops the flock; the lock file stays

@@ -10,7 +10,7 @@ intent: "Implement append_quarantine_queue to the mission 5.5 contract: an idemp
 depends_on: [OPR.99.0.3.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_checks
 parent: lorevault
 hacf_touches: [src/lorevault/checks.py, tests/test_checks.py]
@@ -74,14 +74,14 @@ round-trip tests decide it, not a reading of PyYAML internals.
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: `_entry_id(conflict)`, `_utcnow()` and `_quote(s)` (the PyYAML double-quoted
+- [x] Task 1: `_entry_id(conflict)`, `_utcnow()` and `_quote(s)` (the PyYAML double-quoted
   scalar, one line).
-- [ ] Task 2: `_read_queue(bytes) -> set[str]` of ids, with the fence and error rules.
-- [ ] Task 3: `append_quarantine_queue`: validate the input, filter, resolve the path, lock, read,
+- [x] Task 2: `_read_queue(bytes) -> set[str]` of ids, with the fence and error rules.
+- [x] Task 3: `append_quarantine_queue`: validate the input, filter, resolve the path, lock, read,
   skip known ids, then either return or write atomically with `fsync` and the mode.
-- [ ] Task 4: T7: the header, key order, quoting, the digits-only id (monkeypatched hash), the
+- [x] Task 4: T7: the header, key order, quoting, the digits-only id (monkeypatched hash), the
   escaping vectors round-tripping, and byte-exact output under a monkeypatched clock.
-- [ ] Task 5: T8: every case listed in mission §5.6 T8.
+- [x] Task 5: T8: every case listed in mission §5.6 T8.
 - [ ] Task 6: Run `tests/test_checks.py` and the whole suite through the lease.
 
 ## 4. The Negative Space (Constraints)

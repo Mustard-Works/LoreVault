@@ -1,4 +1,4 @@
-"""Checks: the Conflict record, the read path and the structural rules (v0.3.0, slice 01).
+"""Checks: the Conflict record, the read path, the rules and the queue (v0.3.0).
 
 Every vault here compiles into ``tmp_path``; the sample vault is not touched. Later slices add
 their rules' tests to this file and reuse ``entity``, ``event`` and ``compiled`` below.
@@ -6,14 +6,19 @@ their rules' tests to this file and reuse ``entity``, ``event`` and ``compiled``
 
 import ast
 import dataclasses
+import fcntl
+import hashlib
+import os
+import re
 import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 import yaml
 
-from lorevault import compile_vault, schema
-from lorevault.checks import ENTITY_STATUSES, Conflict, run_all_checks
+from lorevault import checks, compile_vault, schema
+from lorevault.checks import ENTITY_STATUSES, Conflict, append_quarantine_queue, run_all_checks
 from lorevault.compiler import DDL
 
 CHECKS_SOURCE = Path(__file__).resolve().parent.parent / "src" / "lorevault" / "checks.py"
@@ -1234,3 +1239,335 @@ def test_the_sample_vault_gives_the_pinned_five_conflicts(tmp_path):
     assert [f.severity for f in found].count("warn") == 4
     assert [f.severity for f in found].count("info") == 1
     assert "quarantine" not in {f.severity for f in found}
+
+
+# --- T7 and T8: the quarantine queue ----------------------------------------------------------
+
+CLOCK = datetime(2027, 1, 5, 18, 22, 4, tzinfo=timezone.utc)
+
+# The header of section 5.5, copied here so that a change to the writer cannot hide.
+QUEUE_HEADER = (
+    "# LoreVault quarantine queue\n"
+    "\n"
+    "Entries are appended by `lorevault.checks.append_quarantine_queue`. Each entry is one fenced"
+    " block\n"
+    "whose info string is `yaml lorevault-queue`; other text, other code blocks included, is"
+    " ignored by\n"
+    "tools and kept as written. This file is DM-only: never place it in a party-exported"
+    " directory.\n"
+)
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """Freeze the queue clock (R66)."""
+    monkeypatch.setattr(checks, "_utcnow", lambda: CLOCK)
+
+
+def qconf(summary="a summary", entity_id="item:chalice", event_id="evt:a", severity="quarantine"):
+    """A conflict for the queue tests; the defaults are a quarantine LV-CHK-003."""
+    return Conflict("LV-CHK-003", severity, event_id, summary, entity_id)
+
+
+def expected_id(conflict):
+    """The D14 id, computed here from the definition and not from the writer."""
+    parts = [conflict.rule_id, conflict.severity, conflict.event_id]
+    parts += [conflict.entity_id or "", conflict.summary]
+    return hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:16]
+
+
+def queue_entries(path):
+    """The parsed ``yaml lorevault-queue`` blocks of a queue file, in file order."""
+    text = Path(path).read_bytes().decode("utf-8")
+    blocks = re.findall(r"```yaml lorevault-queue\r?\n(.*?)\r?\n```\r?\n", text, re.S)
+    return [yaml.safe_load(block) for block in blocks]
+
+
+def block_text(conflict, summary_literal=None):
+    """The exact bytes of one entry for a conflict whose strings need no escaping."""
+    entity = "null" if conflict.entity_id is None else f'"{conflict.entity_id}"'
+    return (
+        "```yaml lorevault-queue\n"
+        f'id: "{expected_id(conflict)}"\n'
+        f'rule_id: "{conflict.rule_id}"\n'
+        f'severity: "{conflict.severity}"\n'
+        f'event_id: "{conflict.event_id}"\n'
+        f"entity_id: {entity}\n"
+        f'summary: "{summary_literal or conflict.summary}"\n'
+        'detected_at: "2027-01-05T18:22:04Z"\n'
+        'status: "open"\n'
+        "```\n"
+    )
+
+
+def test_07_a_new_file_gets_the_header_and_byte_exact_blocks(tmp_path, clock):
+    first = Conflict("LV-CHK-002", "quarantine", "evt:b", "evt:b supersedes missing evt:ghost")
+    second = qconf("item:chalice owned twice", "item:chalice", "evt:second_claim")
+    queue = tmp_path / "queue.md"
+    append_quarantine_queue(queue, [second, first])  # given out of order; D12 puts 002 first
+    assert queue.read_bytes() == (
+        QUEUE_HEADER.encode() + b"\n" + (block_text(first) + "\n" + block_text(second)).encode()
+    )
+
+
+def test_07_every_value_is_double_quoted_and_the_keys_are_in_order(tmp_path, clock):
+    queue = tmp_path / "queue.md"
+    append_quarantine_queue(queue, [qconf(entity_id=None)])
+    (entry,) = queue_entries(queue)
+    assert list(entry) == [
+        "id",
+        "rule_id",
+        "severity",
+        "event_id",
+        "entity_id",
+        "summary",
+        "detected_at",
+        "status",
+    ]
+    assert entry["entity_id"] is None
+    lines = queue.read_text(encoding="utf-8").split("\n")
+    body = lines[lines.index("```yaml lorevault-queue") + 1 :]
+    for line in body[:8]:
+        key, _, value = line.partition(": ")
+        assert value == "null" if key == "entity_id" else re.fullmatch(r'".*"', value)
+    assert entry["status"] == "open"
+    assert entry["detected_at"] == "2027-01-05T18:22:04Z"
+
+
+def test_07_an_id_of_digits_only_reads_back_as_a_string(tmp_path, clock, monkeypatch):
+    monkeypatch.setattr(checks, "_entry_id", lambda conflict: "1234567890123456")
+    queue = tmp_path / "queue.md"
+    append_quarantine_queue(queue, [qconf()])
+    assert 'id: "1234567890123456"\n' in queue.read_text(encoding="utf-8")
+    (entry,) = queue_entries(queue)
+    assert entry["id"] == "1234567890123456"
+    assert isinstance(entry["id"], str)
+
+
+def test_07_the_id_is_the_first_16_hex_of_the_sha256(tmp_path, clock):
+    conflict = qconf("one", None)
+    append_quarantine_queue(tmp_path / "queue.md", [conflict])
+    (entry,) = queue_entries(tmp_path / "queue.md")
+    assert entry["id"] == expected_id(conflict)
+    assert re.fullmatch(r"[0-9a-f]{16}", entry["id"])
+
+
+ESCAPE_VECTORS = [
+    "fence\n```\nmore",
+    "```",
+    "back\\slash",
+    'say "hi"',
+    "tab\there",
+    "dragon \U0001f409 and caf\u00e9",
+    "# not a comment",
+    "key: value",
+    "*star",
+    "&anchor",
+    "!tag",
+    "- dash",
+    "  padded  ",
+    "line\r\nbreak",
+    "x" * 400,
+]
+
+
+@pytest.mark.parametrize("summary", ESCAPE_VECTORS)
+def test_07_escaping_vectors_round_trip(tmp_path, clock, summary):
+    queue = tmp_path / "queue.md"
+    conflict = qconf(summary, entity_id="item:*odd & !chalice")
+    append_quarantine_queue(queue, [conflict])
+    (entry,) = queue_entries(queue)
+    assert entry["summary"] == summary
+    assert entry["entity_id"] == "item:*odd & !chalice"
+    fences = [line for line in queue.read_text(encoding="utf-8").split("\n") if line[:3] == "```"]
+    assert fences == ["```yaml lorevault-queue", "```"]
+    append_quarantine_queue(queue, [conflict])  # the writer reads its own output back
+    assert len(queue_entries(queue)) == 1
+
+
+# --- T8 ---------------------------------------------------------------------------------------
+
+
+def test_08_a_second_call_is_byte_identical(tmp_path, clock):
+    queue = tmp_path / "queue.md"
+    batch = [qconf("one"), qconf("two", "item:b", "evt:b")]
+    append_quarantine_queue(queue, batch)
+    before = queue.read_bytes()
+    append_quarantine_queue(queue, batch)
+    assert queue.read_bytes() == before
+    assert len(queue_entries(queue)) == 2
+
+
+def test_08_a_later_call_with_a_new_conflict_appends_only_that(tmp_path, clock):
+    queue = tmp_path / "queue.md"
+    append_quarantine_queue(queue, [qconf("one")])
+    before = queue.read_bytes()
+    append_quarantine_queue(queue, [qconf("one"), qconf("two")])
+    after = queue.read_bytes()
+    assert after.startswith(before)
+    assert after[len(before) :] == b"\n" + block_text(qconf("two")).encode()
+
+
+def test_08_info_and_warn_are_not_written(tmp_path, clock):
+    queue = tmp_path / "queue.md"
+    batch = [qconf("i", severity="info"), qconf("w", severity="warn"), qconf("q")]
+    append_quarantine_queue(queue, batch)
+    assert [e["summary"] for e in queue_entries(queue)] == ["q"]
+    assert {e["severity"] for e in queue_entries(queue)} == {"quarantine"}
+
+
+def test_08_nothing_to_write_creates_no_file(tmp_path, clock):
+    queue = tmp_path / "sub" / "queue.md"
+    append_quarantine_queue(queue, [])
+    append_quarantine_queue(queue, [qconf(severity="info"), qconf("w", severity="warn")])
+    assert not queue.exists()
+    assert not queue.parent.exists()
+    assert not (tmp_path / "sub" / "queue.md.lock").exists()
+
+
+def test_08_nothing_new_leaves_an_existing_file_untouched(tmp_path, clock):
+    queue = tmp_path / "queue.md"
+    append_quarantine_queue(queue, [qconf()])
+    os.utime(queue, ns=(1_000_000_000, 1_000_000_000))
+    before = (queue.read_bytes(), queue.stat().st_mtime_ns)
+    append_quarantine_queue(queue, [])
+    append_quarantine_queue(queue, [qconf(severity="info")])
+    append_quarantine_queue(queue, [qconf()])
+    assert (queue.read_bytes(), queue.stat().st_mtime_ns) == before
+
+
+def test_08_an_entry_the_dm_closed_is_not_appended_again(tmp_path, clock):
+    queue = tmp_path / "queue.md"
+    append_quarantine_queue(queue, [qconf()])
+    text = queue.read_text(encoding="utf-8").replace('status: "open"', 'status: "resolved"')
+    queue.write_text(text, encoding="utf-8")
+    append_quarantine_queue(queue, [qconf()])
+    assert queue.read_text(encoding="utf-8") == text
+
+
+@pytest.mark.parametrize(
+    ("block", "line"),
+    [
+        ("id: [unclosed\n", 3),
+        ("- just\n- a list\n", 3),
+        ("id: 12\n", 3),
+        ("rule_id: LV-CHK-001\n", 3),
+        ("", 3),
+    ],
+)
+def test_08_a_corrupt_queue_block_raises_and_leaves_the_file(tmp_path, clock, block, line):
+    queue = tmp_path / "queue.md"
+    original = f"My notes\n\n```yaml lorevault-queue\n{block}```\n".encode()
+    queue.write_bytes(original)
+    with pytest.raises(ValueError, match=rf"line {line}\b"):
+        append_quarantine_queue(queue, [qconf()])
+    assert queue.read_bytes() == original
+
+
+def test_08_an_unclosed_queue_block_raises_and_leaves_the_file(tmp_path, clock):
+    queue = tmp_path / "queue.md"
+    original = b"```yaml lorevault-queue\nid: \"abc\"\n"
+    queue.write_bytes(original)
+    with pytest.raises(ValueError, match=r"line 1\b"):
+        append_quarantine_queue(queue, [qconf()])
+    assert queue.read_bytes() == original
+
+
+def test_08_a_bare_yaml_block_and_other_text_are_kept(tmp_path, clock):
+    queue = tmp_path / "queue.md"
+    original = (
+        b"# My table notes\n\n```yaml\nid: [this is not a queue entry\n```\n\n"
+        b"```python\nprint('hi')\n```\n\nTrailing words, no final newline"
+    )
+    queue.write_bytes(original)
+    append_quarantine_queue(queue, [qconf()])
+    after = queue.read_bytes()
+    assert after.startswith(original)
+    assert after[len(original) :] == b"\n\n" + block_text(qconf()).encode()
+    assert not after.startswith(QUEUE_HEADER.encode())
+
+
+def test_08_a_crlf_file_keeps_its_bytes_and_nothing_is_duplicated(tmp_path, clock):
+    queue = tmp_path / "queue.md"
+    append_quarantine_queue(queue, [qconf("one")])
+    crlf = queue.read_bytes().replace(b"\n", b"\r\n")
+    queue.write_bytes(crlf)
+    append_quarantine_queue(queue, [qconf("one")])
+    assert queue.read_bytes() == crlf
+    append_quarantine_queue(queue, [qconf("one"), qconf("two")])
+    after = queue.read_bytes()
+    assert after.startswith(crlf)
+    added = after[len(crlf) :]
+    assert b"\r" not in added
+    assert [e["summary"] for e in queue_entries(queue)] == ["one", "two"]
+
+
+def test_08_trailing_spaces_on_a_fence_are_still_recognised(tmp_path, clock):
+    queue = tmp_path / "queue.md"
+    append_quarantine_queue(queue, [qconf("one")])
+    padded = queue.read_bytes().replace(b"lorevault-queue\n", b"lorevault-queue \t\n")
+    queue.write_bytes(padded)
+    append_quarantine_queue(queue, [qconf("one")])
+    assert queue.read_bytes() == padded
+
+
+def test_08_missing_parent_directories_are_created(tmp_path, clock):
+    queue = tmp_path / "quarantine" / "deeper" / "queue.md"
+    append_quarantine_queue(str(queue), [qconf()])
+    assert queue.read_bytes().startswith(QUEUE_HEADER.encode())
+    assert queue.stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.parametrize("bad", [(qconf(),), "text", None, [qconf(), "not a conflict"], {qconf()}])
+def test_08_conflicts_must_be_a_list_of_conflicts(tmp_path, bad):
+    with pytest.raises(TypeError):
+        append_quarantine_queue(tmp_path / "queue.md", bad)
+    assert not (tmp_path / "queue.md").exists()
+
+
+def test_08_a_directory_at_the_path_raises(tmp_path):
+    with pytest.raises(IsADirectoryError):
+        append_quarantine_queue(tmp_path, [qconf()])
+
+
+def test_08_a_symlink_is_written_through_and_stays_a_link(tmp_path, clock):
+    real = tmp_path / "real" / "queue.md"
+    append_quarantine_queue(real, [qconf("one")])
+    link = tmp_path / "link.md"
+    link.symlink_to(real)
+    append_quarantine_queue(link, [qconf("two")])
+    assert link.is_symlink()
+    assert os.readlink(link) == str(real)
+    assert [e["summary"] for e in queue_entries(real)] == ["one", "two"]
+
+
+def test_08_an_existing_mode_is_kept(tmp_path, clock):
+    queue = tmp_path / "queue.md"
+    append_quarantine_queue(queue, [qconf("one")])
+    os.chmod(queue, 0o640)
+    append_quarantine_queue(queue, [qconf("two")])
+    assert queue.stat().st_mode & 0o7777 == 0o640
+
+
+def test_08_the_lock_is_taken_exclusively_and_the_lock_file_stays(tmp_path, clock, monkeypatch):
+    calls = []
+    real_flock = fcntl.flock
+
+    def spy(fd, operation):
+        calls.append(operation)
+        return real_flock(fd, operation)
+
+    monkeypatch.setattr(checks.fcntl, "flock", spy)
+    queue = tmp_path / "queue.md"
+    append_quarantine_queue(queue, [qconf()])
+    assert calls == [fcntl.LOCK_EX]
+    assert (tmp_path / "queue.md.lock").exists()
+    append_quarantine_queue(queue, [qconf("two")])
+    assert (tmp_path / "queue.md.lock").exists()
+
+
+def test_08_no_temporary_file_is_left_behind(tmp_path, clock):
+    queue = tmp_path / "queue.md"
+    append_quarantine_queue(queue, [qconf("one")])
+    append_quarantine_queue(queue, [qconf("two")])
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["queue.md", "queue.md.lock"]
