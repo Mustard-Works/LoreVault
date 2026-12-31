@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/05-qa.md - qa PASS: PASS-PENDING-TESTS: read audit of 8621297..be5b152 (docs vs queries.py, per-item grep, R41 grep, handoff untouched); test_package.py lease run UNVERIFIED, owed at release gate
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

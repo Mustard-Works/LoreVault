@@ -2,7 +2,7 @@
 id: OPR.99.0.2.5
 slice: 05-read-docs
 mission: v020
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Write docs/queries.md as the read-side contract and update the README, 
 depends_on: [OPR.99.0.2.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: release_docs
 parent: null
 hacf_touches: [docs/queries.md, README.md, docs/ROADMAP.md, CHANGELOG.md, docs/Living_Master_Plan.md, pyproject.toml, src/lorevault/__init__.py, tests/test_package.py]

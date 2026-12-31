@@ -2,13 +2,13 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
     The lorevault Python package (src layout): a local-first, Git-backed campaign
-    state engine for tabletop RPGs. At v0.2.0 slice 04 it holds __init__.py (module
-    docstring, __version__ = "0.1.0", and exports compile_vault, SchemaError, what_does_observer_know,
+    state engine for tabletop RPGs. At v0.2.0 it holds __init__.py (module docstring,
+    __version__ = "0.2.0", and exports compile_vault, SchemaError, what_does_observer_know,
     get_entity_history and get_timeline via __all__), schema.py, the record schema
     (see vault_schema), compiler.py, the vault compiler that turns a vault directory
     into a SQLite index (see vault_compiler), and queries.py, the observer-scoped
@@ -22,12 +22,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.2.5
   review:
-    reviewed_at: '2026-12-31T20:33:37+00:00'
-    reviewed_by: audit:OPR.99.0.2.4
+    reviewed_at: '2026-12-31T20:38:25+00:00'
+    reviewed_by: audit:OPR.99.0.2.5
     summary: patched description
 - id: package_scaffold
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - pyproject.toml
@@ -58,12 +58,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.2.5
   review:
-    reviewed_at: '2026-12-28T14:00:12+00:00'
-    reviewed_by: audit:OPR.99.0.1.1
-    summary: patched description, inputs
+    reviewed_at: '2026-12-31T20:38:25+00:00'
+    reviewed_by: audit:OPR.99.0.2.5
+    summary: reviewed; nothing patched
 - id: release_docs
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - README.md
   - docs/ROADMAP.md
@@ -71,10 +71,18 @@ nodes:
   - docs/Living_Master_Plan.md
   - docs/queries.md
   description: >-
-    Release documents: README.md to the HACF README standard, docs/ROADMAP.md (v0.1.0
-    under Built), CHANGELOG.md with the dated [0.1.0] - 2026-12-28 section (Added,
-    Data licence, Notes), and docs/Living_Master_Plan.md, the working copy of the
-    handoff's Living Master Plan with its Later lines and change log.
+    Release documents: README.md to the HACF README standard (pitch bullets for v0.1.0
+    and v0.2.0, a v0.2.0 Features section on the epistemic queries and leakage firewall,
+    v0.2.0 under Built; release badge still v0.1.0 until the release commit), docs/ROADMAP.md
+    (v0.1.0 and v0.2.0 under Built), CHANGELOG.md with an undated [0.2.0] - Unreleased
+    section (Added, Changed, Deviations from the handoff V1-V6 and R25 without naming
+    the published setting, Data licence, Notes) above the dated [0.1.0] - 2026-12-28
+    section, docs/queries.md, the read-side contract for lorevault.queries (no session
+    axis on status, firewall not authorization, signatures and argument rules, visibility
+    and ordering, observer and canon row keys, null dm fields, entity history as current
+    belief, exact-match observer ids, authoring rule, SQLite 3.25 floor and connection
+    handling, deviations), and docs/Living_Master_Plan.md, the working copy of the
+    handoff's Living Master Plan with its Later lines, Step 4 note and change log.
   inputs: []
   outputs: []
   edges:
@@ -84,12 +92,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.2.5
   review:
-    reviewed_at: '2026-12-28T18:48:23+00:00'
-    reviewed_by: audit:OPR.99.0.1.6
+    reviewed_at: '2026-12-31T20:38:25+00:00'
+    reviewed_by: audit:OPR.99.0.2.5
     summary: patched description
 - id: vault_schema
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - docs/schema.md
   - tests/test_schema.py
@@ -133,12 +141,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.2.5
   review:
-    reviewed_at: '2026-12-31T20:27:47+00:00'
-    reviewed_by: audit:OPR.99.0.2.3
-    summary: patched description
+    reviewed_at: '2026-12-31T20:38:25+00:00'
+    reviewed_by: audit:OPR.99.0.2.5
+    summary: reviewed; nothing patched
 - id: vault_compiler
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - tests/test_compiler.py
   - SOURCES.yml
@@ -189,12 +197,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.2.5
   review:
-    reviewed_at: '2026-12-31T20:27:47+00:00'
-    reviewed_by: audit:OPR.99.0.2.3
-    summary: patched description, outputs
+    reviewed_at: '2026-12-31T20:38:25+00:00'
+    reviewed_by: audit:OPR.99.0.2.5
+    summary: reviewed; nothing patched
 - id: vault_queries
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - tests/test_queries.py
   description: >-
@@ -238,6 +246,6 @@ nodes:
   provenance:
     last_slice: OPR.99.0.2.5
   review:
-    reviewed_at: '2026-12-31T20:33:37+00:00'
-    reviewed_by: audit:OPR.99.0.2.4
-    summary: patched description
+    reviewed_at: '2026-12-31T20:38:25+00:00'
+    reviewed_by: audit:OPR.99.0.2.5
+    summary: reviewed; nothing patched
