@@ -154,7 +154,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: vault_compiler
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_compiler.py
   - SOURCES.yml
@@ -205,12 +205,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.4
   review:
-    reviewed_at: '2026-12-31T20:38:25+00:00'
-    reviewed_by: audit:OPR.99.0.2.5
+    reviewed_at: '2026-12-31T22:31:45+00:00'
+    reviewed_by: audit:OPR.99.0.4.4
     summary: reviewed; nothing patched
 - id: vault_queries
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - tests/test_queries.py
   description: >-
@@ -254,12 +254,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.4
   review:
-    reviewed_at: '2026-12-31T20:38:25+00:00'
-    reviewed_by: audit:OPR.99.0.2.5
+    reviewed_at: '2026-12-31T22:31:45+00:00'
+    reviewed_by: audit:OPR.99.0.4.4
     summary: reviewed; nothing patched
 - id: vault_checks
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - tests/test_checks.py
   description: >-
@@ -296,12 +296,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.4
   review:
-    reviewed_at: '2026-12-31T22:13:54+00:00'
-    reviewed_by: audit:OPR.99.0.4.2
-    summary: patched description
+    reviewed_at: '2026-12-31T22:31:45+00:00'
+    reviewed_by: audit:OPR.99.0.4.4
+    summary: reviewed; nothing patched
 - id: vault_ingest
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_ingest.py
   - tests/fixtures/ingest/**
@@ -329,8 +329,8 @@ nodes:
     and the LV-ING-003 invariant, emits round-tripped YAML (D10), then writes O_EXCL
     event files and one append_quarantine_queue call, unlinking its files on any failure.
     Never touches lorevault.db or entity files. Tests: tests/test_ingest.py (T1-T4;
-    the same file also holds vault_git_ops' T5-T7 and the file-wide autouse Git isolation
-    fixture).
+    also vault_git_ops' T5-T7 with the autouse Git isolation, and T8-T9 on the tests/fixtures/ingest/
+    worked example).
   inputs:
   - data_type: compiled SQLite index (entities rows) on an open sqlite3 connection
     source_id: vault_compiler
@@ -360,8 +360,8 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.4
   review:
-    reviewed_at: '2026-12-31T22:23:17+00:00'
-    reviewed_by: audit:OPR.99.0.4.3
+    reviewed_at: '2026-12-31T22:31:45+00:00'
+    reviewed_by: audit:OPR.99.0.4.4
     summary: patched description
 - id: vault_git_ops
   dimension: Atomic
@@ -411,17 +411,34 @@ nodes:
       edges.member_of
 - id: lore_keeper_skill
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - skills/lore-keeper/SKILL.md
   description: >-
-    The lore-keeper agent skill (skills/lore-keeper/SKILL.md, v0.4.0 slice 04): preflight
-    with dirty_paths and ingested_sessions, extraction to a candidate file, the confidence
-    rubric, the ingest and commit snippet, the DM report and the newest-first rollback.
-    Product, not HACF lore. Tested by T8 (structure) and T9 (the worked example under
+    The lore-keeper agent skill (skills/lore-keeper/SKILL.md, v0.4.0 slice 04; product,
+    not HACF lore). Frontmatter name lore-keeper with a one-paragraph description;
+    six sections: purpose and limits (never sets status, edits entities/, an existing
+    event or quarantine/queue.md, runs git except through lorevault.git_ops, pushes,
+    touches a remote or skips hooks; world_time on every event citing a character;
+    no exempt role or kind: rumor as an escape), preflight (dirty_paths empty, session
+    not in ingested_sessions), extraction to a candidate YAML file beside the log
+    (mentions exactly as written, one mention per (event, role) or the batch is rejected,
+    state_change held for the DM by LV-ING-001), the confidence rubric (under 0.85
+    held), the run snippet (load_candidates, ingest_session, commit_session when either
+    count is non-zero) and the DM report (commit, ids, queue entries, alias suggestions,
+    advisories, held state changes, newest-first rollback_session then compile_vault
+    and run_all_checks). Tested by T8 (structure) and T9 (the worked example under
     tests/fixtures/ingest/, owned by vault_ingest) in tests/test_ingest.py.
-  inputs: []
-  outputs: []
+  inputs:
+  - data_type: table-session log in prose, handed over by the DM
+    external: session_log
+  outputs:
+  - data_type: candidate event file (YAML list of mappings) written beside the session
+      log
+    external: candidate_file
+  - data_type: report to the DM (commit, canonical and held ids, queue entries, alias
+      suggestions, advisories, undo)
+    external: dm_report
   edges:
     depends_on:
     - vault_ingest
@@ -431,3 +448,7 @@ nodes:
     member_of: []
   provenance:
     last_slice: OPR.99.0.4.4
+  review:
+    reviewed_at: '2026-12-31T22:31:45+00:00'
+    reviewed_by: audit:OPR.99.0.4.4
+    summary: patched description, inputs, outputs

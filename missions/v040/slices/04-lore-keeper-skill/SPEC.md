@@ -2,7 +2,7 @@
 id: OPR.99.0.4.4
 slice: 04-lore-keeper-skill
 mission: v040
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Write skills/lore-keeper/SKILL.md to the mission 5.6 procedure and a te
 depends_on: [OPR.99.0.4.2, OPR.99.0.4.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: lore_keeper_skill
 parent: null
 hacf_touches: [skills/lore-keeper/SKILL.md, "tests/fixtures/ingest/**", tests/test_ingest.py, SOURCES.yml]

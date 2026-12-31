@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/04-qa.md - qa PASS: PASS-PENDING-TESTS: read + own probe 34/34 (T9 pins equal by execution); pytest owed via lease
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
