@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
@@ -23,9 +23,9 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.2
   review:
-    reviewed_at: '2026-12-31T21:06:25+00:00'
-    reviewed_by: audit:OPR.99.0.3.1
-    summary: patched description
+    reviewed_at: '2026-12-31T21:12:24+00:00'
+    reviewed_by: audit:OPR.99.0.3.2
+    summary: reviewed; nothing patched
 - id: package_scaffold
   dimension: Module
   status: clean
@@ -252,7 +252,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: vault_checks
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_checks.py
   description: >-
@@ -261,9 +261,13 @@ nodes:
     Conflict dataclass (rule_id, severity, event_id, summary, entity_id), run_all_checks(conn)
     sorted by (rule_id, event_id, entity_id or empty, summary) with exact duplicates
     removed, a fresh-cursor read path over five tables (bytes decoded as UTF-8; connection
-    untouched), the live-edge set and the merge resolver, and rules LV-CHK-002, 004
-    and 006; 001, 003 and 005 are stubs until slices 02 and 03. tests/test_checks.py
-    covers T2, T4, T6 and T10.
+    untouched), the live-edge set, the merge resolver and _resolved_roles (D7a), and
+    rules LV-CHK-001 (deceased/retired lifecycle: per-calendar reference point from
+    live state_change edges, quarantine after it, Q1 = B info with no reference point),
+    LV-CHK-002, LV-CHK-003 (unique item ownership: closed intervals, absent end =
+    instant, conflict on the newer edge; non_unique/destroyed/consumed exempt), LV-CHK-004
+    and LV-CHK-006; 005 is a stub until slice 03. tests/test_checks.py covers T1,
+    T2, T3, T4, T6 and T10.
   inputs: []
   outputs: []
   edges:
@@ -275,6 +279,6 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.2
   review:
-    reviewed_at: '2026-12-31T21:06:25+00:00'
-    reviewed_by: audit:OPR.99.0.3.1
-    summary: reviewed; nothing patched
+    reviewed_at: '2026-12-31T21:12:24+00:00'
+    reviewed_by: audit:OPR.99.0.3.2
+    summary: patched description

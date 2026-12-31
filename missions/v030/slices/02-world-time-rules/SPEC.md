@@ -2,7 +2,7 @@
 id: OPR.99.0.3.2
 slice: 02-world-time-rules
 mission: v030
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Implement LV-CHK-001 (Q1 = B reference point and info) and LV-CHK-003 (
 depends_on: [OPR.99.0.3.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: vault_checks
 parent: lorevault
 hacf_touches: [src/lorevault/checks.py, tests/test_checks.py]
