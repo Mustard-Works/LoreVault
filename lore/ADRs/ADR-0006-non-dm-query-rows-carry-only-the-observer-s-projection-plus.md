@@ -1,0 +1,5 @@
+**Context.** v0.2.0's leakage firewall builds a non-dm result only from the observer's own observation rows ("absence is the firewall"). The red team (RT-01) showed that `edge_id`, `kind`, `status` and `world_*` are DM-written, so returning them is a side channel.
+
+**Decision.** A non-dm row returns `edge_id`, `status` and `world_calendar/world_start/world_end` beside the observer's own `observer, known_from_session, certainty, projection`, and nothing else. `kind` is returned on canon (dm) rows only. The kept fields are covered by a vault-authoring rule in `docs/queries.md` and `docs/schema.md`: an event's id and world time are visible to every observer who has an observation of it, so never put a secret in them. `status` shows only `canonical`, or `quarantined` when the caller asked for it.
+
+**Consequences.** A timeline can be ordered for any observer; a spoiling event id is the author's error, documented and tested (mission v020 §5.6 test 7). A v0.3.0 lint for spoiling ids is a possible follow-up. Source: mission v020 §5.4, §5.10 R28.

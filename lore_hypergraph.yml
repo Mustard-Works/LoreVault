@@ -1,6 +1,6 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 5
+  ADR: 9
   STORY: 4
   CANON: 0
 nodes:
@@ -342,3 +342,171 @@ nodes:
     by: agent
     warrant: null
     ref: OPR.99.0.1.6
+- id: ADR-0006
+  type: decision
+  title: Non-dm query rows carry only the observer's projection plus edge id, status
+    and world time
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0006-non-dm-query-rows-carry-only-the-observer-s-projection-plus.md
+  content_sha256: 32ba548f45cd75653b0d57dbde6eb8d70294098a09bd3bd66162da31f7cb7e7a
+  anchors:
+    components:
+    - lorevault
+    - vault_schema
+    files:
+    - docs/schema.md
+    symbols: []
+  planned:
+    components:
+    - vault_queries
+    files:
+    - src/lorevault/queries.py
+    - docs/queries.md
+    - tests/test_queries.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T18:50:25+00:00'
+    source: OPR.99.0.2
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T18:50:25+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.2
+- id: ADR-0007
+  type: decision
+  title: as_of_session means recorded and known by then, on every read path
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0007-as-of-session-means-recorded-and-known-by-then-on-every-read.md
+  content_sha256: 42bf3bcde1b3094b18cce18971d2741daecb444a36ae2ee805a062eeb735f00c
+  anchors:
+    components:
+    - lorevault
+    - vault_compiler
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_queries
+    files:
+    - src/lorevault/queries.py
+    - docs/queries.md
+    - tests/test_queries.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T18:50:25+00:00'
+    source: OPR.99.0.2
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T18:50:25+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.2
+- id: ADR-0008
+  type: decision
+  title: Queries are independent of the caller's connection factories and use only
+    SQLite 3.25 SQL
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0008-queries-are-independent-of-the-caller-s-connection-factories.md
+  content_sha256: 9f7a5569caefb2e72bf150c8ad3be65ba7951fa08d8440f98889a5961c5baaad
+  anchors:
+    components:
+    - lorevault
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_queries
+    files:
+    - src/lorevault/queries.py
+    - tests/test_queries.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T18:50:25+00:00'
+    source: OPR.99.0.2
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T18:50:25+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.2
+- id: ADR-0009
+  type: decision
+  title: Vault integers are plain decimal; YAML 1.1 int forms are rejected
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0009-vault-integers-are-plain-decimal-yaml-1-1-int-forms-are-reje.md
+  content_sha256: 30db00ea6f46ea2d9342abb7d00d087174eaca4db45543cd21987c3802ebfece
+  anchors:
+    components:
+    - vault_schema
+    - lorevault
+    files:
+    - src/lorevault/schema.py
+    - docs/schema.md
+    - tests/test_schema.py
+    symbols: []
+  planned:
+    components: []
+    files: []
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T18:50:25+00:00'
+    source: OPR.99.0.2.1
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T18:50:25+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.2.1
