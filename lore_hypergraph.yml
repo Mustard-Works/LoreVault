@@ -1,6 +1,6 @@
 schema: hacf.lore/v1
 id_counters:
-  ADR: 15
+  ADR: 22
   STORY: 4
   CANON: 0
 nodes:
@@ -760,3 +760,291 @@ nodes:
     by: agent
     warrant: null
     ref: OPR.99.0.3
+- id: ADR-0016
+  type: decision
+  title: Ingest links only exact id, name or alias matches; every other mention is
+    held provisional
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0016-ingest-links-only-exact-id-name-or-alias-matches-every-other.md
+  content_sha256: 748090f935feed7703bff3deec3cf8a63892c72cdc049015dc96e30624e5dcd9
+  anchors:
+    components:
+    - vault_compiler
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_ingest
+    files:
+    - src/lorevault/ingest.py
+    - tests/test_ingest.py
+    - docs/ingest.md
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T21:51:06+00:00'
+    source: OPR.99.0.4
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T21:51:06+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.4
+- id: ADR-0017
+  type: decision
+  title: Ingest always quarantines retirements and state changes under LV-ING-001
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0017-ingest-always-quarantines-retirements-and-state-changes-unde.md
+  content_sha256: d4729d83c0ae47016b20f4f21b7119740ef2319130c9a4f7e207051414447af8
+  anchors:
+    components:
+    - vault_checks
+    files:
+    - src/lorevault/checks.py
+    - tests/test_checks.py
+    symbols: []
+  planned:
+    components:
+    - vault_ingest
+    files:
+    - src/lorevault/ingest.py
+    - docs/ingest.md
+    - docs/checks.md
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T21:51:08+00:00'
+    source: OPR.99.0.4
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T21:51:08+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.4
+- id: ADR-0018
+  type: decision
+  title: A citation of a dead or retired entity must be checkable against its death,
+    or ingest holds it
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0018-a-citation-of-a-dead-or-retired-entity-must-be-checkable-aga.md
+  content_sha256: 06c972d44907ddbd22eea67f15087069d150ddae829e9e31b7e52a035ccf0d9f
+  anchors:
+    components:
+    - vault_checks
+    files:
+    - src/lorevault/checks.py
+    symbols: []
+  planned:
+    components:
+    - vault_ingest
+    files:
+    - src/lorevault/ingest.py
+    - docs/ingest.md
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T21:51:10+00:00'
+    source: OPR.99.0.4
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T21:51:10+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.4
+- id: ADR-0019
+  type: decision
+  title: Every quarantined candidate has a queue entry naming it
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0019-every-quarantined-candidate-has-a-queue-entry-naming-it.md
+  content_sha256: 9ce447a4255b9c33fa6a6dbe9b469b28a97d35fc1722a49f33d07aeb15399e9f
+  anchors:
+    components:
+    - vault_checks
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_ingest
+    files:
+    - src/lorevault/ingest.py
+    - docs/ingest.md
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T21:51:11+00:00'
+    source: OPR.99.0.4
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T21:51:11+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.4
+- id: ADR-0020
+  type: decision
+  title: commit_session commits only the session's new event files and the queue,
+    after a preflight
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0020-commit-session-commits-only-the-session-s-new-event-files-an.md
+  content_sha256: 5cd3ca1b35ab63ed39e4362dc1e9a8f2bfe42638a2ad5feccf0ced50cc836885
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_git_ops
+    files:
+    - src/lorevault/git_ops.py
+    - tests/test_ingest.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T21:51:12+00:00'
+    source: OPR.99.0.4
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T21:51:12+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.4
+- id: ADR-0021
+  type: decision
+  title: Session rollback is newest first, for this vault only
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0021-session-rollback-is-newest-first-for-this-vault-only.md
+  content_sha256: 992ca8547645b12e6cb7bed40a00eac7aba54d83e5f0dd7e3ebfbcaf32d2d9e1
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_git_ops
+    - lore_keeper_skill
+    files:
+    - src/lorevault/git_ops.py
+    - skills/lore-keeper/SKILL.md
+    - docs/ingest.md
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T21:51:14+00:00'
+    source: OPR.99.0.4
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T21:51:14+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.4
+- id: ADR-0022
+  type: decision
+  title: Git tests are isolated from this repository and every remote
+  status: PROPOSED
+  origin: agent
+  context: null
+  pointer:
+    path: lore/ADRs/ADR-0022-git-tests-are-isolated-from-this-repository-and-every-remote.md
+  content_sha256: 52f8a94bd07191e115f209e2237299c73cc909edbd1e5402e229c5ecaaabcf44
+  anchors:
+    components: []
+    files: []
+    symbols: []
+  planned:
+    components:
+    - vault_git_ops
+    - vault_ingest
+    files:
+    - src/lorevault/git_ops.py
+    - tests/test_ingest.py
+  relates_to: []
+  supersedes: []
+  superseded_by: null
+  stale: false
+  stale_reason: null
+  legacy: null
+  provenance:
+    created_by: agent
+    created_at: '2026-12-31T21:51:15+00:00'
+    source: OPR.99.0.4
+    session_id: null
+    run_id: null
+  approval: null
+  history:
+  - at: '2026-12-31T21:51:15+00:00'
+    from: null
+    to: PROPOSED
+    by: agent
+    warrant: null
+    ref: OPR.99.0.4

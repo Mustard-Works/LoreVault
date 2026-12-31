@@ -1,0 +1,20 @@
+---
+mission: OPR.99.0.4
+name: v040
+created: "2026-12-31"
+---
+
+# Notes - v040
+
+Context and observations that help the mission but do not change its `SPEC.md` contract or its
+`PROGRESS.md` acceptance checklist belong here. `hyper_lore.py note --mission <dir>` appends them.
+
+## Notes
+
+- 2026-12-31 - mission scaffolded.
+- 2026-12-31 [field-note] (agent:hyper-resolve, slice OPR.99.0.4) Resolve compiled 6 slices from Draft cb620a3 and RedTeam 398a986 (17 findings ruled R71-R89; Q1=A widened to state_change to close RT-10 (R72), Q2=B, highs per red team). Ingest rule ids LV-ING-001..004. Node registration left to execute (ensure-node). Slice 05 waits on v030 slice 05; slice 06 on the v0.3.0 tag. Durable per-session report (RT-17) deferred. Lore ADR-0016..0022 PROPOSED. anchors: none
+
+## Lore capture
+
+- replans: <filled by the lead at mission close>
+- stories: <STORY ids proposed by the scribe, or none>

@@ -1,0 +1,5 @@
+**Context.** Handoff step 3 reads literally as linking a unique fuzzy match at ratio `>= 0.90`. The red team (RT-01) showed distinct fantasy names score that high ("Duke Alaric of Marrow" vs "Duke Aldric of Marrow" 0.9524, "Castle Marlow" vs "Castle Marrow" 0.9231), and a wrong link writes a valid id no rule can detect.
+
+**Decision.** Q2 = B (lead). `resolve_entity` links only at step 0 (verbatim id), 1 (normalised id or name) or 2 (normalised alias), each with exactly one entity. Every other mention gets a provisional id and `reason` `ambiguous`, `near_match` (one or more entities `>= 0.90`) or `no_match` (up to 3 suggestions `>= 0.50`), so LV-CHK-006 quarantines its event. Ratios never match the id.
+
+**Consequences.** No silent wrong link. A typo or short form costs one queue entry until the DM adds it to `aliases`; the skill turns each provisional mention into an alias suggestion, and the worked example records the autonomy rate. Source: mission v040 §5.2, §5.12 R74, R80; deviation V2.

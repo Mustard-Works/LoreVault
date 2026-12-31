@@ -1,0 +1,5 @@
+**Context.** RT-05: a ceiling-less discovery from a temp dir inside a checkout, or a `GIT_*` variable exported by a hook, can point a test's git call at this repository; an argv recorder can be bypassed. RT-06: production `git_ops` inherited the same variables and could lazily fetch.
+
+**Decision.** In `tests/test_ingest.py` an autouse fixture deletes every `GIT_*` variable, sets a temp global config, `GIT_CONFIG_NOSYSTEM`, `GIT_CEILING_DIRECTORIES`, `HOME` and `XDG_CONFIG_HOME`; a recorder on `subprocess.run` checks every call's subcommand, `-C` directory and transport switch; an AST test makes `git_ops._run` the only launch point; `git remote` is empty after each test; a read-only session guard compares this repository's `HEAD` and status. In production `_run` drops repository-locating `GIT_*` variables and runs with `-c protocol.allow=never`, `GIT_NO_LAZY_FETCH=1` and a 120 s timeout.
+
+**Consequences.** No test can write to this repository or reach a remote; the release gate checks the guard. Source: mission v040 §2 D18, D19, §5.7, §5.12 R78, R81, R86.
