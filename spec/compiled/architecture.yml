@@ -2,16 +2,17 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
     The lorevault Python package (src layout): a local-first, Git-backed campaign
-    state engine for tabletop RPGs. At v0.2.0 slice 03 it holds __init__.py (module
-    docstring, __version__ = "0.1.0", and exports compile_vault, SchemaError and what_does_observer_know
-    via __all__), schema.py, the record schema (see vault_schema), compiler.py, the
-    vault compiler that turns a vault directory into a SQLite index (see vault_compiler),
-    and queries.py, the observer-scoped read layer on that index (see vault_queries).
+    state engine for tabletop RPGs. At v0.2.0 slice 04 it holds __init__.py (module
+    docstring, __version__ = "0.1.0", and exports compile_vault, SchemaError, what_does_observer_know,
+    get_entity_history and get_timeline via __all__), schema.py, the record schema
+    (see vault_schema), compiler.py, the vault compiler that turns a vault directory
+    into a SQLite index (see vault_compiler), and queries.py, the observer-scoped
+    read layer on that index (see vault_queries).
   inputs: []
   outputs: []
   edges:
@@ -21,8 +22,8 @@ nodes:
   provenance:
     last_slice: OPR.99.0.2.4
   review:
-    reviewed_at: '2026-12-31T20:27:47+00:00'
-    reviewed_by: audit:OPR.99.0.2.3
+    reviewed_at: '2026-12-31T20:33:37+00:00'
+    reviewed_by: audit:OPR.99.0.2.4
     summary: patched description
 - id: package_scaffold
   dimension: Module
@@ -192,34 +193,34 @@ nodes:
     summary: patched description, outputs
 - id: vault_queries
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_queries.py
   description: >-
     Observer-scoped, point-in-time reads of a compiled index. src/lorevault/queries.py
-    (owned by the lorevault glob) imports only sqlite3 and typing, not compiler.py
-    or schema.py, and gives what_does_observer_know(conn, observer_id, as_of_session,
-    include_quarantined=False) -> list[dict], sorted by edge_id. It checks sqlite3.sqlite_version_info
-    >= (3, 25, 0) at call time (else RuntimeError naming the version), observer_id
-    a non-empty str (else ValueError), as_of_session an int that is not a bool (else
-    TypeError) in 0..2**63-1 (else ValueError). Visible statuses are canonical, plus
-    quarantined on request, bound as ? parameters from two fixed literals; retracted
-    is never returned. Both paths share the handoff's ROW_NUMBER CTE over observations
-    (observer = ?, known_from_session <= ?, latest session then highest id wins).
-    Observer path (every id but the exact string "dm"): the CTE joined to hyperedges
-    with session_recorded <= ?, returning edge_id, status, world_calendar, world_start,
-    world_end, observer, known_from_session, certainty, projection; it reads no kind,
-    summary, supersedes, provenance or incidence. Canon path ("dm"): visible hyperedges
-    LEFT JOIN the dm CTE (null dm fields where no dm observation is visible), plus
-    kind, summary, session_recorded, supersedes and incidences (a second SELECT, assembled
-    in Python, sorted by entity_id, role). Every query runs on a fresh cursor with
-    row_factory None, decodes bytes text as UTF-8, and only SELECTs, leaving the connection
-    unchanged. tests/test_queries.py covers AC1/AC2 on the sample vault with a recursive
-    leak walk, quarantine and retraction, the dm canon view, exact row keys with no
-    kind on observer rows, knowledge time, ties and lower certainty, input validation,
-    the version guard, connection hygiene under three row factories and bytes text,
-    source rules, determinism, and a canary sweep (dm and four observers, sessions
-    0-20, both settings); build_canary_vault is shared with slice 04.
+    (imports only sqlite3, typing) gives what_does_observer_know(conn, observer_id,
+    as_of_session, include_quarantined=False) sorted by edge_id, get_timeline(conn,
+    observer_id, as_of_session, order_by="world_start", *, include_quarantined=False)
+    and get_entity_history(conn, entity_id, observer_id, as_of_session, *, include_quarantined=False),
+    all via a shared _read. Checks: sqlite >= 3.25 (RuntimeError), observer_id and
+    entity_id non-empty str (ValueError), as_of_session a non-bool int (TypeError)
+    in 0..2**63-1 (ValueError); order_by is a key into _ORDER_BY, two fixed ORDER
+    BY texts using (x IS NULL, x) for nulls last, else ValueError naming both values.
+    world_start orders by world_start, world_end (nulls last), the session key COALESCE(known_from_session,
+    session_recorded), then edge id; known_from_session by the session key then edge
+    id. Visible statuses are canonical, plus quarantined on request; retracted never.
+    Both paths share the ROW_NUMBER CTE over observations (latest session, then highest
+    id wins; it carries obs_id, never selected). Observer path (any id but "dm"):
+    the winning row joined to hyperedges, returning edge_id, status, world_calendar,
+    world_start, world_end, observer, known_from_session, certainty, projection; for
+    history it filters with EXISTS on observation_about for the winning observation
+    only, never incidences. Canon path ("dm"): visible hyperedges LEFT JOIN the dm
+    CTE plus kind, summary, session_recorded, supersedes and incidences; history filters
+    with EXISTS on incidences (never about) and adds roles, the entity's sorted roles.
+    entity_id is matched exactly (no alias, merged_into or supersedes). tests/test_queries.py
+    adds to slice 02's tests: history (party flip 12/14, dm roles, winning-observation
+    pin), timeline orders and edge set, order_by injection, quarantine, inputs, aliases,
+    determinism, and a canary sweep over all three functions.
   inputs:
   - data_type: compiled SQLite index (hyperedges, incidences, observations) on an
       open sqlite3 connection
@@ -236,6 +237,6 @@ nodes:
   provenance:
     last_slice: OPR.99.0.2.4
   review:
-    reviewed_at: '2026-12-31T20:27:47+00:00'
-    reviewed_by: audit:OPR.99.0.2.3
-    summary: reviewed; nothing patched
+    reviewed_at: '2026-12-31T20:33:37+00:00'
+    reviewed_by: audit:OPR.99.0.2.4
+    summary: patched description

@@ -2,7 +2,7 @@
 id: OPR.99.0.2.4
 slice: 04-history-timeline
 mission: v020
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Add get_entity_history (incidences for the dm, the winning observation'
 depends_on: [OPR.99.0.2.2, OPR.99.0.2.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: vault_queries
 parent: lorevault
 hacf_touches: [src/lorevault/queries.py, src/lorevault/__init__.py, tests/test_queries.py]
