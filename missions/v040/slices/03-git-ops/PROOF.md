@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/03-qa.md - qa PASS: PASS-PENDING-TESTS: read + own isolated git probe 25/25; pytest owed via lease
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

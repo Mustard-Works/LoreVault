@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
@@ -18,7 +18,9 @@ nodes:
     from __init__). From v0.4.0, ingest.py holds the alias resolver resolve_entity
     and its Resolution dataclass, and the ingest gate and only vault writer for candidate
     events, load_candidates and ingest_session with IngestResult (see vault_ingest;
-    not yet exported from __init__).
+    not yet exported from __init__). git_ops.py holds GitError, commit_session, rollback_session,
+    dirty_paths and ingested_sessions, every Git call through one launch point _run
+    (see vault_git_ops; not yet exported from __init__).
   inputs: []
   outputs: []
   edges:
@@ -28,8 +30,8 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.3
   review:
-    reviewed_at: '2026-12-31T22:13:54+00:00'
-    reviewed_by: audit:OPR.99.0.4.2
+    reviewed_at: '2026-12-31T22:23:17+00:00'
+    reviewed_by: audit:OPR.99.0.4.3
     summary: patched description
 - id: package_scaffold
   dimension: Module
@@ -299,7 +301,7 @@ nodes:
     summary: patched description
 - id: vault_ingest
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_ingest.py
   description: >-
@@ -325,7 +327,9 @@ nodes:
     an uncheckable gone-entity citation, LV-ING-004 advisory for exempt roles or kinds)
     and the LV-ING-003 invariant, emits round-tripped YAML (D10), then writes O_EXCL
     event files and one append_quarantine_queue call, unlinking its files on any failure.
-    Never touches lorevault.db or entity files. Tests: tests/test_ingest.py (T1-T4).
+    Never touches lorevault.db or entity files. Tests: tests/test_ingest.py (T1-T4;
+    the same file also holds vault_git_ops' T5-T7 and the file-wide autouse Git isolation
+    fixture).
   inputs:
   - data_type: compiled SQLite index (entities rows) on an open sqlite3 connection
     source_id: vault_compiler
@@ -355,17 +359,52 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.3
   review:
-    reviewed_at: '2026-12-31T22:13:54+00:00'
-    reviewed_by: audit:OPR.99.0.4.2
-    summary: patched description, inputs, outputs
+    reviewed_at: '2026-12-31T22:23:17+00:00'
+    reviewed_by: audit:OPR.99.0.4.3
+    summary: patched description
 - id: vault_git_ops
   dimension: Atomic
-  status: dirty
-  description: ''
-  inputs: []
-  outputs: []
+  status: clean
+  description: >-
+    Git operations for the lore keeper (v0.4.0, slice 03): src/lorevault/git_ops.py,
+    importing only os, re, shutil, subprocess (as a module) and pathlib, and no lorevault
+    module. GitError(argv, returncode, stderr) for a failed or timed-out call or a
+    refusal (argv () and returncode None before any call). _run is the only launch
+    point: git (shutil.which) -c protocol.allow=never --literal-pathspecs -C <dir>,
+    stdin DEVNULL, timeout 120 s, env minus the eight repository-locating GIT_* names
+    plus GIT_TERMINAL_PROMPT=0, GIT_NO_LAZY_FETCH=1, LC_ALL=C; only rev-parse, status,
+    add, diff, commit, revert, merge-base, cat-file and log (D19). Paths are relative
+    to the realpath of --show-toplevel (D23: symlinked and top-level vaults, unborn
+    HEAD). commit_session(vault_dir, session_num, canonical_count, quarantined_count)
+    preflights status --porcelain=v1 -z --ignored (only ?? direct events/*.yaml and
+    ??/ M quarantine/queue.md, new-event count = canonical + quarantined), then add
+    -- and commit --only -m 'lore-keeper: ingest session NNN (c canonical, q quarantined)'
+    -- on those paths and returns rev-parse HEAD. ingested_sessions parses log of
+    the vault's events and queue, newest first, dropping commits named by 'This reverts
+    commit <sha>.'. rollback_session applies the D17 guards in order and git revert
+    --no-edit, aborting a revert left in progress on failure. dirty_paths lists vault-relative
+    changed event and queue paths, sorted. Tests: T5-T7 in tests/test_ingest.py (owned
+    by vault_ingest); the source file is under lorevault's src/lorevault/** glob.
+  inputs:
+  - data_type: vault directory inside a Git work tree (events/*.yaml, quarantine/queue.md)
+    external: vault_repository
+  - data_type: session number and canonical/quarantined counts, or a commit sha to
+      roll back
+    external: lore_keeper_agent
+  outputs:
+  - data_type: one scoped ingest commit (full sha) or one git revert commit in the
+      vault's repository
+    external: vault_repository
+  - data_type: ingested sessions [(session_num, sha)] newest first, and dirty vault
+      paths
+    external: lore_keeper_agent
   edges:
     depends_on: []
     implements: []
     member_of:
     - lorevault
+  review:
+    reviewed_at: '2026-12-31T22:23:17+00:00'
+    reviewed_by: audit:OPR.99.0.4.3
+    summary: patched description, inputs, outputs, edges.depends_on, edges.implements,
+      edges.member_of

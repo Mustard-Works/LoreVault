@@ -2,7 +2,7 @@
 id: OPR.99.0.4.3
 slice: 03-git-ops
 mission: v040
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Create src/lorevault/git_ops.py with GitError, a preflighted commit_ses
 depends_on: [OPR.99.0.4.2]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: vault_git_ops
 parent: lorevault
 hacf_touches: [src/lorevault/git_ops.py, tests/test_ingest.py]
