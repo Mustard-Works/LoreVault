@@ -14,7 +14,7 @@
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
 | OPR.99.0.2.1 | 01-strict-ints | audited |  | 2026-12-31T20:15:07+00:00 audited |
-| OPR.99.0.2.2 | 02-observer-know | compiled |  | 2026-12-31T18:49:55+00:00 compiled |
+| OPR.99.0.2.2 | 02-observer-know | executed |  | 2026-12-31T20:18:43+00:00 executed |
 | OPR.99.0.2.3 | 03-observation-about | compiled | OPR.99.0.2.1 | 2026-12-31T18:49:55+00:00 compiled |
 | OPR.99.0.2.4 | 04-history-timeline | compiled | OPR.99.0.2.2, OPR.99.0.2.3 | 2026-12-31T18:49:55+00:00 compiled |
 | OPR.99.0.2.5 | 05-read-docs | compiled | OPR.99.0.2.4 | 2026-12-31T18:49:55+00:00 compiled |

@@ -10,7 +10,7 @@ intent: "Build queries.py's observer and canon read paths and what_does_observer
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_queries
 parent: lorevault
 hacf_touches: [src/lorevault/queries.py, src/lorevault/__init__.py, tests/test_queries.py]
@@ -67,17 +67,17 @@ touch this slice.
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: `src/lorevault/queries.py` module docstring, imports `sqlite3` and `typing` only;
+- [x] Task 1: `src/lorevault/queries.py` module docstring, imports `sqlite3` and `typing` only;
   `_check_sqlite()` (call-time), `_check_observer()`, `_check_session()`.
-- [ ] Task 2: `_statuses(include_quarantined)` from two literals; the shared CTE text; the observer
+- [x] Task 2: `_statuses(include_quarantined)` from two literals; the shared CTE text; the observer
   SQL string (CTE ⋈ `hyperedges` for status, `world_*`, `session_recorded` filter).
-- [ ] Task 3: the canon SQL string (`hyperedges` filtered, `LEFT JOIN` the dm CTE (TJ: Q1 = A)) and a
+- [x] Task 3: the canon SQL string (`hyperedges` filtered, `LEFT JOIN` the dm CTE (TJ: Q1 = A)) and a
   second `SELECT` on `incidences` for the returned edge ids, assembled in Python.
-- [ ] Task 4: `_rows(conn, sql, params)` on a fresh cursor with `row_factory = None`, decoding
+- [x] Task 4: `_rows(conn, sql, params)` on a fresh cursor with `row_factory = None`, decoding
   `bytes` as UTF-8; build dicts in §5.4 key order.
-- [ ] Task 5: `what_does_observer_know(conn, observer_id, as_of_session, include_quarantined=False)`
+- [x] Task 5: `what_does_observer_know(conn, observer_id, as_of_session, include_quarantined=False)`
   sorted by `edge_id`; export it in `src/lorevault/__init__.py` `__all__`.
-- [ ] Task 6: `tests/test_queries.py`: a sample-vault fixture compiled into `tmp_path`, a
+- [x] Task 6: `tests/test_queries.py`: a sample-vault fixture compiled into `tmp_path`, a
   team-invented quarantine vault, the canary vault builder (shared by slice 04), and the tests for
   requirements 1-9.
 - [ ] Task 7: Run the whole `tests/` tree through the host's heavy-job queue (lease).
