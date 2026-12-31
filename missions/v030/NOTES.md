@@ -13,6 +13,7 @@ Context and observations that help the mission but do not change its `SPEC.md` c
 
 - 2026-12-31 - mission scaffolded.
 - 2026-12-31 [field-note] (agent:hyper-resolve, slice OPR.99.0.3) Resolve compiled 6 slices from Draft a47ee17 and RedTeam f09215a (19 findings ruled R50-R70; Q1=B, Q2=A, RT-03 delta gate). T9 re-derived by hand: 1 info + 4 warn on the sample vault. Slice 05 oracle drops hyper_readme check (fails until 06 dates the CHANGELOG, per v020 NOTES). Lore ADR-0010..0015 PROPOSED. anchors: none
+- 2026-12-31 [field-note] (agent:hyper-execute, slice OPR.99.0.3.1) Built 01 token-only (lanes held). _resolve returns (ok|missing|broken, id); a chain break is named at the merged entity with null merged_into, the missing target id, or the id a loop returns to. Node vault_checks lists only tests/test_checks.py in files because the lorevault glob src/lorevault/** already owns checks.py (as for vault_queries). No ruff here: lines wrapped by hand. anchors: none
 
 ## Lore capture
 

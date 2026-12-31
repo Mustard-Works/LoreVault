@@ -1,0 +1,422 @@
+"""Deterministic, read-only consistency checks over a compiled LoreVault index.
+
+``run_all_checks`` reads the index on a fresh cursor, evaluates the rules in Python over the
+loaded rows and returns typed ``Conflict`` records in one fixed order. It never writes: the
+caller's connection is left as it was. Checks report and never repair.
+
+This module imports only ``sqlite3``, ``dataclasses``, ``typing``, ``json`` and ``re`` so far; the
+rest of the allowed set (mission v030 section 5.1) arrives with the queue writer. It does not
+import ``compiler``, ``schema`` or ``queries``.
+"""
+
+import json
+import re
+import sqlite3
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+# Mirrored from schema.py (ENTITY_STATUSES); tests/test_checks.py asserts the two stay equal.
+ENTITY_STATUSES = ("active", "retired", "deceased", "merged", "destroyed", "consumed")
+
+_RULE_ID = re.compile(r"LV-CHK-00[1-6]")
+_SEVERITIES = ("info", "warn", "quarantine")
+_PROVISIONAL = "provisional"
+_CONFIDENCE_FLOOR = 0.85
+
+
+@dataclass(frozen=True)
+class Conflict:
+    """One finding of a consistency rule.
+
+    Attributes:
+        rule_id: ``LV-CHK-001`` to ``LV-CHK-006``.
+        severity: ``info``, ``warn`` or ``quarantine``.
+        event_id: The canonical edge the finding names; never empty.
+        summary: A single-line, template-built description; never empty.
+        entity_id: The entity concerned, or ``None`` when no entity is.
+    """
+
+    rule_id: str
+    severity: Literal["info", "warn", "quarantine"]
+    event_id: str
+    summary: str
+    entity_id: str | None = None
+
+    def __post_init__(self) -> None:
+        """Refuse a malformed finding.
+
+        Raises:
+            ValueError: ``rule_id`` is not ``LV-CHK-001`` to ``LV-CHK-006`` in full, ``severity``
+                is not one of the three literals, ``event_id`` or ``summary`` is empty, or
+                ``entity_id`` is the empty string.
+        """
+        if not isinstance(self.rule_id, str) or _RULE_ID.fullmatch(self.rule_id) is None:
+            raise ValueError(f"rule_id must be LV-CHK-001 to LV-CHK-006, got {self.rule_id!r}")
+        if self.severity not in _SEVERITIES:
+            raise ValueError(f"severity must be one of {', '.join(_SEVERITIES)}")
+        if not isinstance(self.event_id, str) or self.event_id == "":
+            raise ValueError("event_id must be a non-empty string")
+        if not isinstance(self.summary, str) or self.summary == "":
+            raise ValueError("summary must be a non-empty string")
+        entity_id = self.entity_id
+        if entity_id is not None and (not isinstance(entity_id, str) or entity_id == ""):
+            raise ValueError("entity_id must be None or a non-empty string")
+
+
+# --- the loaded index -------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Entity:
+    id: str
+    type: str
+    name: str
+    aliases: tuple[str, ...]
+    status: str
+    merged_into: str | None
+    tags: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class _Edge:
+    id: str
+    kind: str
+    summary: str
+    calendar: str | None
+    start: int | None
+    end: int | None
+    session: int
+    status: str
+    supersedes: str | None
+    provenance: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class _Obs:
+    id: int
+    edge_id: str
+    observer: str
+    known_from: int
+    certainty: str
+    projection: str
+    about: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class _Index:
+    """Every row of the five tables, keyed for the rules.
+
+    ``edges`` and ``entities`` map an id to its row; ``incidences`` maps an edge id to its sorted
+    ``(entity id, role)`` pairs and ``observations`` an edge id to its observations in row order.
+    """
+
+    entities: dict[str, _Entity]
+    edges: dict[str, _Edge]
+    incidences: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
+    observations: dict[str, list[_Obs]] = field(default_factory=dict)
+
+
+def _text(value: Any) -> Any:
+    """Decode bytes (a caller's ``text_factory``) as UTF-8 so results match under any factory."""
+    return value.decode("utf-8") if isinstance(value, bytes) else value
+
+
+def _select(cursor: sqlite3.Cursor, sql: str) -> list[tuple[Any, ...]]:
+    """Run one constant SELECT and return plain tuples with text decoded."""
+    cursor.execute(sql)
+    return [tuple(_text(value) for value in row) for row in cursor.fetchall()]
+
+
+def _json_list(text: str) -> tuple[str, ...]:
+    return tuple(json.loads(text))
+
+
+def _json_map(text: str | None) -> dict[str, Any]:
+    """Decode a provenance column; an absent block or a non-mapping gives an empty dict."""
+    if text is None:
+        return {}
+    value = json.loads(text)
+    return value if isinstance(value, dict) else {}
+
+
+def _load(conn: sqlite3.Connection) -> _Index:
+    """Load the five tables on a fresh cursor with no row factory.
+
+    The caller's connection attributes and transaction state are untouched: only plain SELECTs
+    run, and the cursor is closed afterwards.
+
+    Raises:
+        sqlite3.OperationalError: A table is missing, such as ``observation_about`` in an index
+            compiled before v0.2.0.
+    """
+    cursor = conn.cursor()
+    try:
+        cursor.row_factory = None
+        entity_rows = _select(
+            cursor,
+            "SELECT id, type, name, aliases_json, status, merged_into, tags_json"
+            " FROM entities ORDER BY id",
+        )
+        edge_rows = _select(
+            cursor,
+            "SELECT id, kind, summary, world_calendar, world_start, world_end,"
+            " session_recorded, status, supersedes, provenance_json FROM hyperedges ORDER BY id",
+        )
+        incidence_rows = _select(
+            cursor,
+            "SELECT edge_id, entity_id, role FROM incidences ORDER BY edge_id, entity_id, role",
+        )
+        observation_rows = _select(
+            cursor,
+            "SELECT id, edge_id, observer, known_from_session, certainty, projection"
+            " FROM observations ORDER BY id",
+        )
+        about_rows = _select(
+            cursor,
+            "SELECT observation_id, entity_id FROM observation_about"
+            " ORDER BY observation_id, entity_id",
+        )
+    finally:
+        cursor.close()
+
+    entities = {
+        row[0]: _Entity(
+            row[0], row[1], row[2], _json_list(row[3]), row[4], row[5], _json_list(row[6])
+        )
+        for row in entity_rows
+    }
+    edges = {row[0]: _Edge(*row[:9], _json_map(row[9])) for row in edge_rows}
+    about: dict[int, list[str]] = {}
+    for observation_id, entity_id in about_rows:
+        about.setdefault(observation_id, []).append(entity_id)
+    incidences: dict[str, list[tuple[str, str]]] = {}
+    for edge_id, entity_id, role in incidence_rows:
+        incidences.setdefault(edge_id, []).append((entity_id, role))
+    observations: dict[str, list[_Obs]] = {}
+    for oid, edge_id, observer, known_from, certainty, projection in observation_rows:
+        found_about = tuple(about.get(oid, ()))
+        observations.setdefault(edge_id, []).append(
+            _Obs(oid, edge_id, observer, known_from, certainty, projection, found_about)
+        )
+    return _Index(entities, edges, incidences, observations)
+
+
+# --- helpers shared by the rules --------------------------------------------------------------
+
+
+def _prefix(entity_id: str) -> str:
+    """The part of an id before its first colon (the id grammar's prefix, as in schema.py)."""
+    return entity_id.split(":", 1)[0]
+
+
+def _live_edges(edges: dict[str, _Edge]) -> frozenset[str]:
+    """The ids of live edges: canonical, and named in no canonical edge's ``supersedes`` (D1)."""
+    superseded = {e.supersedes for e in edges.values() if e.status == "canonical" and e.supersedes}
+    return frozenset(
+        edge_id
+        for edge_id, e in edges.items()
+        if e.status == "canonical" and edge_id not in superseded
+    )
+
+
+def _resolve(entity_id: str, entities: dict[str, _Entity]) -> tuple[str, str]:
+    """Follow ``merged_into`` from an id to the entity it finally names (D7, D7a).
+
+    Returns:
+        ``("ok", final id)`` when the id is a non-merged entity or its merge chain ends at one;
+        ``("missing", id)`` when the id has no ``entities`` row;
+        ``("broken", Z)`` when a chain breaks, where Z is the merged entity whose
+        ``merged_into`` is null, the missing id it names, or the id a loop returns to.
+    """
+    current = entity_id
+    seen: set[str] = set()
+    while True:
+        entity = entities.get(current)
+        if entity is None:
+            return ("missing", current) if current == entity_id else ("broken", current)
+        if entity.status != "merged":
+            return ("ok", current)
+        if current in seen:
+            return ("broken", current)
+        seen.add(current)
+        if entity.merged_into is None:
+            return ("broken", current)
+        current = entity.merged_into
+
+
+def _refs(index: _Index, edge_id: str) -> list[str]:
+    """Every distinct entity id an edge references, sorted: incidences and ``about`` entries."""
+    ids = {entity_id for entity_id, _role in index.incidences.get(edge_id, ())}
+    for observation in index.observations.get(edge_id, ()):
+        ids.update(observation.about)
+    return sorted(ids)
+
+
+def _one_line(text: str) -> str:
+    """Make a summary single-line: a newline that came from the data becomes a space."""
+    return text.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+
+
+def _conflict(
+    rule_id: str, severity: str, event_id: str, summary: str, entity_id: str | None = None
+) -> Conflict:
+    return Conflict(rule_id, severity, event_id, _one_line(summary), entity_id)  # type: ignore
+
+
+# --- the rules --------------------------------------------------------------------------------
+
+
+def _chk_001(index: _Index) -> list[Conflict]:
+    """LV-CHK-001, lifecycle conflicts. Not built yet."""
+    return []
+
+
+def _cycles(edges: dict[str, _Edge]) -> list[list[str]]:
+    """Every ``supersedes`` cycle across all rows, whatever their status, each listed once."""
+    done: set[str] = set()
+    cycles: list[list[str]] = []
+    for start in sorted(edges):
+        if start in done:
+            continue
+        path: list[str] = []
+        position: dict[str, int] = {}
+        node: str | None = start
+        while node is not None and node in edges and node not in done:
+            if node in position:
+                cycles.append(path[position[node] :])
+                break
+            position[node] = len(path)
+            path.append(node)
+            node = edges[node].supersedes
+        done.update(path)
+    return cycles
+
+
+def _chk_002(index: _Index) -> list[Conflict]:
+    """LV-CHK-002: a missing superseded edge, a ``supersedes`` cycle, or a later-recorded one."""
+    edges = index.edges
+    found: list[Conflict] = []
+    for edge_id, e in edges.items():
+        if e.status != "canonical" or e.supersedes is None:
+            continue
+        target = edges.get(e.supersedes)
+        if target is None:
+            summary = f"{edge_id} supersedes missing {e.supersedes}"
+            found.append(_conflict("LV-CHK-002", "quarantine", edge_id, summary))
+        elif e.session < target.session:
+            found.append(
+                _conflict(
+                    "LV-CHK-002",
+                    "quarantine",
+                    edge_id,
+                    f"{edge_id} (session {e.session}) supersedes later-recorded {target.id}"
+                    f" (session {target.session})",
+                )
+            )
+    for cycle in _cycles(edges):
+        canonical = [i for i in cycle if edges[i].status == "canonical"]
+        if not canonical:
+            continue
+        first = min(canonical)
+        turn = cycle.index(first)
+        walk = cycle[turn:] + cycle[:turn] + [first]
+        found.append(
+            _conflict("LV-CHK-002", "quarantine", first, "supersedes cycle: " + " -> ".join(walk))
+        )
+    return found
+
+
+def _chk_003(index: _Index) -> list[Conflict]:
+    """LV-CHK-003, unique item ownership. Not built yet."""
+    return []
+
+
+def _chk_004(index: _Index) -> list[Conflict]:
+    """LV-CHK-004: dangling and merged references on every canonical edge, superseded or not."""
+    found: list[Conflict] = []
+    for edge_id, e in index.edges.items():
+        if e.status != "canonical":
+            continue
+        for ref in _refs(index, edge_id):
+            if _prefix(ref) == _PROVISIONAL:
+                continue  # left to LV-CHK-006
+            entity = index.entities.get(ref)
+            if entity is None:
+                summary = f"{edge_id} references missing entity {ref}"
+                found.append(_conflict("LV-CHK-004", "quarantine", edge_id, summary, ref))
+            elif entity.status == "merged":
+                kind, where = _resolve(ref, index.entities)
+                if kind == "ok":
+                    found.append(
+                        _conflict(
+                            "LV-CHK-004",
+                            "info",
+                            edge_id,
+                            f"{edge_id} references merged {ref}; resolves to {where}",
+                            ref,
+                        )
+                    )
+                else:
+                    summary = f"{edge_id} references merged {ref}; "
+                    summary += f"merged_into chain breaks at {where}"
+                    found.append(_conflict("LV-CHK-004", "quarantine", edge_id, summary, ref))
+    return found
+
+
+def _chk_005(index: _Index) -> list[Conflict]:
+    """LV-CHK-005, epistemic leakage. Not built yet."""
+    return []
+
+
+def _chk_006(index: _Index) -> list[Conflict]:
+    """LV-CHK-006: low confidence or a provisional id on a live edge."""
+    live = _live_edges(index.edges)
+    found: list[Conflict] = []
+    for edge_id in sorted(live):
+        confidence = index.edges[edge_id].provenance.get("confidence")
+        numeric = isinstance(confidence, (int, float)) and not isinstance(confidence, bool)
+        if numeric and confidence < _CONFIDENCE_FLOOR:
+            found.append(
+                _conflict(
+                    "LV-CHK-006",
+                    "quarantine",
+                    edge_id,
+                    f"{edge_id} confidence {confidence!r} is below 0.85",
+                )
+            )
+        for ref in _refs(index, edge_id):
+            if _prefix(ref) == _PROVISIONAL:
+                found.append(
+                    _conflict(
+                        "LV-CHK-006",
+                        "quarantine",
+                        edge_id,
+                        f"{edge_id} references provisional entity {ref}",
+                        ref,
+                    )
+                )
+    return found
+
+
+def run_all_checks(conn: sqlite3.Connection) -> list[Conflict]:
+    """Run the six consistency rules over a compiled index.
+
+    Read-only: only SELECTs run, on a fresh cursor, so the connection's ``total_changes``,
+    ``row_factory``, ``text_factory`` and ``in_transaction`` are unchanged.
+
+    Args:
+        conn: An open connection to a compiled index.
+
+    Returns:
+        The conflicts sorted by ``(rule_id, event_id, entity_id or "", summary)``, exact
+        duplicates removed. The same index always gives the same list.
+
+    Raises:
+        sqlite3.OperationalError: The index lacks a table (one compiled before v0.2.0).
+    """
+    index = _load(conn)
+    found: list[Conflict] = []
+    for rule in (_chk_001, _chk_002, _chk_003, _chk_004, _chk_005, _chk_006):
+        found.extend(rule(index))
+    found.sort(key=lambda c: (c.rule_id, c.event_id, c.entity_id or "", c.summary))
+    return list(dict.fromkeys(found))

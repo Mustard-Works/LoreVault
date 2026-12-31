@@ -12,4 +12,10 @@
 
 ## Residue / caveats
 
-[What is not covered, and where it is tracked]
+- tests: not run (host lanes held to 01-04); pending. Task 6 and the four proof-contract items
+  that need `pytest` stay open until the suite runs through the lease, before the release gate.
+- Checked by reading, `py_compile` and an import of `lorevault.checks` only.
+- Licences: dependency set unchanged (`hyper_scans.py licences` exit 0, 6 safe: iniconfig,
+  packaging, pluggy, pygments, pytest, pyyaml).
+- ruff is not installed here, so the 100-column limit was checked by hand and `ruff format`
+  was not run.

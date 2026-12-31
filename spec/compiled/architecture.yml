@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: clean
+  status: dirty
   files:
   - src/lorevault/**
   description: >-
@@ -20,7 +20,7 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.99.0.2.5
+    last_slice: OPR.99.0.3.1
   review:
     reviewed_at: '2026-12-31T20:38:25+00:00'
     reviewed_by: audit:OPR.99.0.2.5
@@ -249,3 +249,27 @@ nodes:
     reviewed_at: '2026-12-31T20:38:25+00:00'
     reviewed_by: audit:OPR.99.0.2.5
     summary: reviewed; nothing patched
+- id: vault_checks
+  dimension: Atomic
+  status: dirty
+  files:
+  - tests/test_checks.py
+  description: >-
+    Read-only consistency checks over the compiled index. src/lorevault/checks.py
+    (imports only sqlite3, dataclasses, typing, json, re so far) gives the frozen
+    Conflict dataclass (rule_id, severity, event_id, summary, entity_id), run_all_checks(conn)
+    sorted by (rule_id, event_id, entity_id or empty, summary) with exact duplicates
+    removed, a fresh-cursor read path over five tables (bytes decoded as UTF-8; connection
+    untouched), the live-edge set and the merge resolver, and rules LV-CHK-002, 004
+    and 006; 001, 003 and 005 are stubs until slices 02 and 03. tests/test_checks.py
+    covers T2, T4, T6 and T10.
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - vault_compiler
+    implements: []
+    member_of:
+    - lorevault
+  provenance:
+    last_slice: OPR.99.0.3.1

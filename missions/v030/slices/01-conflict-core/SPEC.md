@@ -10,7 +10,7 @@ intent: "Create src/lorevault/checks.py with the handoff's Conflict, the read pa
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_checks
 parent: lorevault
 hacf_touches: [src/lorevault/checks.py, tests/test_checks.py]
@@ -90,14 +90,14 @@ so their interfaces must be private functions with the docstring-level contract 
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: `Conflict` with `__post_init__` validation (requirement 1).
-- [ ] Task 2: `_load(conn)`: a fresh cursor, the five selects, UTF-8 decoding of `bytes`, and the
+- [x] Task 1: `Conflict` with `__post_init__` validation (requirement 1).
+- [x] Task 2: `_load(conn)`: a fresh cursor, the five selects, UTF-8 decoding of `bytes`, and the
   maps (edges by id, incidences by edge, observations by edge, `about` by observation, entities by
   id).
-- [ ] Task 3: `_live_edges(...)` and `_resolve(entity_id, ...)` (requirement 3).
-- [ ] Task 4: `_chk_002`, `_chk_004` and `_chk_006`, plus stubs `_chk_001`, `_chk_003` and
+- [x] Task 3: `_live_edges(...)` and `_resolve(entity_id, ...)` (requirement 3).
+- [x] Task 4: `_chk_002`, `_chk_004` and `_chk_006`, plus stubs `_chk_001`, `_chk_003` and
   `_chk_005`. Then `run_all_checks`, with the sort and duplicate removal.
-- [ ] Task 5: `tests/test_checks.py`, with a small `tmp_path` vault-builder helper shared by later
+- [x] Task 5: `tests/test_checks.py`, with a small `tmp_path` vault-builder helper shared by later
   slices:
   - T2: (a), (b) two-cycle, self-cycle, non-canonical-only cycle, cycle entry, (c) with S
     quarantined, equal session, valid chain;
