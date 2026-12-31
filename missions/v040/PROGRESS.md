@@ -14,7 +14,7 @@
 | id | slice | hacf_status | depends_on | last event |
 |---|---|---|---|---|
 | OPR.99.0.4.1 | 01-alias-resolver | audited |  | 2026-12-31T21:58:52+00:00 audited |
-| OPR.99.0.4.2 | 02-ingest-gate | compiled | OPR.99.0.4.1 | 2026-12-31T21:50:10+00:00 compiled |
+| OPR.99.0.4.2 | 02-ingest-gate | executed | OPR.99.0.4.1 | 2026-12-31T22:08:14+00:00 executed |
 | OPR.99.0.4.3 | 03-git-ops | compiled | OPR.99.0.4.2 | 2026-12-31T21:50:10+00:00 compiled |
 | OPR.99.0.4.4 | 04-lore-keeper-skill | compiled | OPR.99.0.4.2, OPR.99.0.4.3 | 2026-12-31T21:50:10+00:00 compiled |
 | OPR.99.0.4.5 | 05-ingest-docs | compiled | OPR.99.0.4.4 | 2026-12-31T21:50:10+00:00 compiled |

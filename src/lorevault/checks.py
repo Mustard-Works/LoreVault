@@ -29,7 +29,7 @@ import yaml
 # Mirrored from schema.py (ENTITY_STATUSES); tests/test_checks.py asserts the two stay equal.
 ENTITY_STATUSES = ("active", "retired", "deceased", "merged", "destroyed", "consumed")
 
-_RULE_ID = re.compile(r"LV-CHK-00[1-6]")
+_RULE_ID = re.compile(r"LV-CHK-00[1-6]|LV-ING-00[1-9]")
 _SEVERITIES = ("info", "warn", "quarantine")
 _PROVISIONAL = "provisional"
 _CONFIDENCE_FLOOR = 0.85
@@ -45,7 +45,8 @@ class Conflict:
     """One finding of a consistency rule.
 
     Attributes:
-        rule_id: ``LV-CHK-001`` to ``LV-CHK-006``.
+        rule_id: ``LV-CHK-001`` to ``LV-CHK-006`` (the checks), or ``LV-ING-001`` to
+            ``LV-ING-009`` (the ingest gate; ``run_all_checks`` never emits it).
         severity: ``info``, ``warn`` or ``quarantine``.
         event_id: The canonical edge the finding names; never empty.
         summary: A single-line, template-built description; never empty.
@@ -62,12 +63,15 @@ class Conflict:
         """Refuse a malformed finding.
 
         Raises:
-            ValueError: ``rule_id`` is not ``LV-CHK-001`` to ``LV-CHK-006`` in full, ``severity``
-                is not one of the three literals, ``event_id`` or ``summary`` is empty, or
-                ``entity_id`` is the empty string.
+            ValueError: ``rule_id`` is not ``LV-CHK-001`` to ``LV-CHK-006`` or ``LV-ING-001`` to
+                ``LV-ING-009`` in full, ``severity`` is not one of the three literals, ``event_id``
+                or ``summary`` is empty, or ``entity_id`` is the empty string.
         """
         if not isinstance(self.rule_id, str) or _RULE_ID.fullmatch(self.rule_id) is None:
-            raise ValueError(f"rule_id must be LV-CHK-001 to LV-CHK-006, got {self.rule_id!r}")
+            raise ValueError(
+                "rule_id must be LV-CHK-001 to LV-CHK-006 or LV-ING-001 to LV-ING-009,"
+                f" got {self.rule_id!r}"
+            )
         if self.severity not in _SEVERITIES:
             raise ValueError(f"severity must be one of {', '.join(_SEVERITIES)}")
         if not isinstance(self.event_id, str) or self.event_id == "":

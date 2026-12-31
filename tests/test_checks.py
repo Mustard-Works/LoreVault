@@ -391,6 +391,8 @@ def test_conflict_is_frozen_hashable_and_keeps_the_handoff_field_order():
     [
         {"rule_id": "LV-CHK-007"},
         {"rule_id": "LV-CHK-000"},
+        {"rule_id": "LV-ING-000"},
+        {"rule_id": "LV-ING-0011"},
         {"rule_id": "LV-CHK-0011"},
         {"rule_id": "xLV-CHK-001"},
         {"rule_id": ""},
@@ -419,6 +421,13 @@ def test_conflict_rejects_a_bad_field(kwargs):
 def test_conflict_accepts_every_rule_and_severity(rule, severity):
     """All six rule ids and all three severities are valid."""
     assert Conflict(rule, severity, "evt:a", "text", "npc:x").rule_id == rule
+
+
+@pytest.mark.parametrize("rule", [f"LV-ING-00{n}" for n in range(1, 10)])
+def test_conflict_accepts_the_ingest_namespace(rule):
+    """R71: LV-ING-001 to LV-ING-009 are valid rule ids."""
+    assert Conflict(rule, "quarantine", "evt:a", "text").rule_id == rule
+    assert Conflict("LV-ING-001", "quarantine", "evt:a", "text").rule_id == "LV-ING-001"
 
 
 def _mixed_vault(tmp_path):

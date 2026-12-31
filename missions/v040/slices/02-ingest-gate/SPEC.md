@@ -10,7 +10,7 @@ intent: "Implement load_candidates and ingest_session: all-or-nothing validation
 depends_on: [OPR.99.0.4.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: vault_ingest
 parent: lorevault
 hacf_touches: [src/lorevault/ingest.py, src/lorevault/checks.py, tests/test_ingest.py, tests/test_checks.py]
@@ -73,14 +73,14 @@ LV-CHK-001 on the same vaults.
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: Widen `_RULE_ID` and the `Conflict` docstring; update `test_checks.py`'s bad-id list.
-- [ ] Task 2: `load_candidates` and the validation pass (no writes).
-- [ ] Task 3: Staging, the per-candidate delta, reference points and conditions 1-5.
-- [ ] Task 4: The `LV-ING-*` conflicts, the invariant and `IngestResult`.
-- [ ] Task 5: Emission with round-trip, the lock, `O_EXCL` writes, the undo path, the queue append.
-- [ ] Task 6: Tests T2, T3, T4 in `tests/test_ingest.py`; `detected_at` via a monkeypatched
+- [x] Task 1: Widen `_RULE_ID` and the `Conflict` docstring; update `test_checks.py`'s bad-id list.
+- [x] Task 2: `load_candidates` and the validation pass (no writes).
+- [x] Task 3: Staging, the per-candidate delta, reference points and conditions 1-5.
+- [x] Task 4: The `LV-ING-*` conflicts, the invariant and `IngestResult`.
+- [x] Task 5: Emission with round-trip, the lock, `O_EXCL` writes, the undo path, the queue append.
+- [x] Task 6: Tests T2, T3, T4 in `tests/test_ingest.py`; `detected_at` via a monkeypatched
   `checks._utcnow`; failures injected by monkeypatching the write and the queue writer.
-- [ ] Task 7: Run `pytest tests/test_ingest.py tests/test_checks.py -q` through the lease.
+- [ ] Task 7: Run `pytest tests/test_ingest.py tests/test_checks.py -q` through the lease. (deferred by the lead's ruling: host lanes held to 2027-01-04; not run)
 
 ## 4. The Negative Space (Constraints)
 
