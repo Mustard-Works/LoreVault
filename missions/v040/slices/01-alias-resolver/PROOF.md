@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/01-qa.md - qa PASS: PASS-PENDING-TESTS: read + own -I probe 64/64; pytest owed via lease
+
 ## Residue / caveats
 
 - tests: not run (host lanes held to 01-04); pending. Task 5 and every proof-contract item that

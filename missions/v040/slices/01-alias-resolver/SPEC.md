@@ -2,7 +2,7 @@
 id: OPR.99.0.4.1
 slice: 01-alias-resolver
 mission: v040
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Create src/lorevault/ingest.py with norm, deterministic provisional ids
 depends_on: []
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: vault_ingest
 parent: lorevault
 hacf_touches: [src/lorevault/ingest.py, tests/test_ingest.py]

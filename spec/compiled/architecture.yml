@@ -2,7 +2,7 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
@@ -15,7 +15,8 @@ nodes:
     (see vault_queries), and, from v0.3.0, checks.py, the read-only consistency checks
     over the index plus append_quarantine_queue, the one writer, which appends quarantine
     conflicts to the DM's Markdown queue file (see vault_checks; not yet exported
-    from __init__).
+    from __init__). From v0.4.0, ingest.py holds the alias resolver resolve_entity
+    and its Resolution dataclass (see vault_ingest; not yet exported from __init__).
   inputs: []
   outputs: []
   edges:
@@ -25,8 +26,8 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.1
   review:
-    reviewed_at: '2026-12-31T21:24:52+00:00'
-    reviewed_by: audit:OPR.99.0.3.4
+    reviewed_at: '2026-12-31T21:58:33+00:00'
+    reviewed_by: audit:OPR.99.0.4.1
     summary: patched description
 - id: package_scaffold
   dimension: Module
@@ -294,12 +295,32 @@ nodes:
     summary: patched description
 - id: vault_ingest
   dimension: Atomic
-  status: dirty
+  status: clean
   files:
   - tests/test_ingest.py
-  description: ''
-  inputs: []
-  outputs: []
+  description: >-
+    Ingest for the lore keeper (v0.4.0). Slice 01: src/lorevault/ingest.py (stdlib
+    difflib, hashlib, sqlite3, unicodedata, dataclasses, typing plus lorevault.checks,
+    within the mission v040 section 5.1 list; never subprocess) gives the frozen Resolution
+    dataclass (mention, entity_id, method id/name/alias/provisional, reason ambiguous/near_match/no_match/broken_merge
+    or None, candidates, ratio) and resolve_entity(conn, mention), which reads entities
+    rows with plain SELECTs on a fresh cursor (caller's connection unchanged, ADR-0008).
+    Steps: 0 verbatim id; 1 norm (NFKC, casefold, collapsed whitespace) equals norm
+    of an id or name; 2 equals norm of an alias; more than one entity at step 1 or
+    2 is ambiguous and does not fall through. Step 3 never links (Q2 = B): difflib
+    ratio over name and aliases, never the id; near_match lists every entity at >=
+    0.90, else no_match with up to 3 suggestions at >= 0.50, ratio descending then
+    id. A merged entity is followed through checks._resolve; a broken chain is broken_merge
+    naming the matched id. Held mentions get provisional:<slug>_<h> (D13); a provisional:
+    mention is kept as written. TypeError for a non-str mention, ValueError for an
+    empty one. Tests: tests/test_ingest.py (T1).
+  inputs:
+  - data_type: compiled SQLite index (entities rows) on an open sqlite3 connection
+    source_id: vault_compiler
+  outputs:
+  - data_type: Resolution (entity id or provisional id, method, reason, candidates,
+      ratio)
+    external: ingest_callers
   edges:
     depends_on:
     - vault_compiler
@@ -310,3 +331,7 @@ nodes:
     - lorevault
   provenance:
     last_slice: OPR.99.0.4.1
+  review:
+    reviewed_at: '2026-12-31T21:58:33+00:00'
+    reviewed_by: audit:OPR.99.0.4.1
+    summary: patched description, inputs, outputs
