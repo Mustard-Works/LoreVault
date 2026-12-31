@@ -2,7 +2,7 @@
 id: OPR.99.0.2.3
 slice: 03-observation-about
 mission: v020
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Add an optional add-only about list of entity ids to observations, vali
 depends_on: [OPR.99.0.2.1]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: vault_compiler
 parent: lorevault
 hacf_touches: [src/lorevault/schema.py, src/lorevault/compiler.py, docs/schema.md, tests/test_schema.py, tests/test_compiler.py, tests/fixtures/sample_vault/events/harvest_feast.yaml, tests/fixtures/sample_vault/events/duke_poisoned.yaml]

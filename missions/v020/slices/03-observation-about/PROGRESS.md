@@ -6,9 +6,9 @@
 ## Current state
 
 <!-- BEGIN HACF GENERATED: current-state -->
-- hacf_status: executed
-- status: active
-- last event: 2026-12-31T20:26:34+00:00 executed
+- hacf_status: audited
+- status: done
+- last event: 2026-12-31T20:28:10+00:00 audited
 <!-- END HACF GENERATED: current-state -->
 
 ## Outcomes
@@ -19,3 +19,4 @@
 - 2026-12-31T20:25:54+00:00 audit_failed
 - 2026-12-31T20:26:32+00:00 executing - fix round 2; escape_tracking: v1; Start bf5400c
 - 2026-12-31T20:26:34+00:00 executed
+- 2026-12-31T20:28:10+00:00 audited
