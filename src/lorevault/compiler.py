@@ -44,8 +44,9 @@ DDL = (
     " observer TEXT NOT NULL, known_from_session INTEGER NOT NULL, certainty TEXT NOT NULL,"
     " projection TEXT NOT NULL)",
     "CREATE INDEX idx_obs_lookup ON observations(observer, known_from_session)",
-    # Added in v0.2.0 (add-only): the entities an observer associates with the event. No FOREIGN
-    # KEY and no index: a dangling id is data (ADR-0003), and nothing is added to the v0.1.0 DDL.
+    # Added in v0.2.0 (add-only): the entities an observer associates with the event. No
+    # foreign-key constraint and no index: a dangling id is data (ADR-0003), and nothing is
+    # added to the v0.1.0 DDL.
     "CREATE TABLE observation_about(observation_id INTEGER NOT NULL, entity_id TEXT NOT NULL,"
     " PRIMARY KEY (observation_id, entity_id))",
 )
