@@ -1,0 +1,63 @@
+# Candidate events for session 9, written by the lore-keeper from session-009.md.
+# No status: the ingest gate decides it. Mentions are exactly as the log writes them.
+- id: evt:ledger_found
+  kind: event
+  summary: Lord Vance takes the household ledger from the ledger room of Castle Marrow before dawn.
+  world_time: {calendar: Marrow Reckoning, start: 413}
+  provenance: {source_file: session-009.md, line_range: [6, 8], confidence: 0.95}
+  incidences:
+    - {entity: Lord Vance, role: actor}
+    - {entity: Castle Marrow, role: venue}
+  observations:
+    - {observer: dm, known_from_session: 9, certainty: certain, projection: Vance is hiding the ledger inside his coat.}
+
+- id: evt:wren_confronts_vance
+  kind: event
+  summary: Wren confronts the Pale Chamberlain, who denies everything and offers her a purse.
+  world_time: {calendar: Marrow Reckoning, start: 413}
+  provenance: {source_file: session-009.md, line_range: [10, 11], confidence: 0.92}
+  incidences:
+    - {entity: Wren, role: actor}
+    - {entity: The Pale Chamberlain, role: target}
+
+- id: evt:duke_remembered
+  kind: event
+  summary: Wren remembers Duke Aldric of Marrow humming while he trimmed the chapel candles.
+  world_time: {calendar: Marrow Reckoning, start: 413}
+  provenance: {source_file: session-009.md, line_range: [13, 14], confidence: 0.9}
+  incidences:
+    - {entity: Duke Aldric of Marrow, role: memory}
+
+- id: evt:duke_at_the_gate
+  kind: event
+  summary: A figure in the old duke's robes stands at the gate of Castle Marrow at night.
+  world_time: {calendar: Marrow Reckoning, start: 413}
+  provenance: {source_file: session-009.md, line_range: [16, 17], confidence: 0.8}
+  incidences:
+    - {entity: Duke Aldric, role: apparition}
+
+- id: evt:duke_speaks_in_crypt
+  kind: event
+  summary: The buried duke speaks to Wren in the crypt and tells her to trust no one.
+  world_time: {calendar: Marrow Reckoning, start: 413}
+  provenance: {source_file: session-009.md, line_range: [19, 20], confidence: 0.9}
+  incidences:
+    - {entity: Duke Aldric of Marrow, role: speaker}
+    - {entity: Wren, role: listener}
+
+- id: evt:corvin_offers_passage
+  kind: event
+  summary: A hooded stranger calling himself Brother Corvin offers the party passage out of the valley.
+  world_time: {calendar: Marrow Reckoning, start: 413}
+  provenance: {source_file: session-009.md, line_range: [22, 23], confidence: 0.9}
+  incidences:
+    - {entity: Brother Corvin, role: introduced}
+
+- id: evt:vance_flees
+  kind: state_change
+  summary: Lord Vance flees Castle Marrow by the east postern, leaving his chamber door open.
+  world_time: {calendar: Marrow Reckoning, start: 413}
+  provenance: {source_file: session-009.md, line_range: [25, 26], confidence: 0.95}
+  incidences:
+    - {entity: Lord Vance, role: subject}
+    - {entity: Castle Marrow, role: venue}

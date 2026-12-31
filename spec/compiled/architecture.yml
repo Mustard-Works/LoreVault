@@ -154,7 +154,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: vault_compiler
   dimension: Atomic
-  status: clean
+  status: dirty
   files:
   - tests/test_compiler.py
   - SOURCES.yml
@@ -203,14 +203,14 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.2.5
+    last_slice: OPR.99.0.4.4
   review:
     reviewed_at: '2026-12-31T20:38:25+00:00'
     reviewed_by: audit:OPR.99.0.2.5
     summary: reviewed; nothing patched
 - id: vault_queries
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - tests/test_queries.py
   description: >-
@@ -252,14 +252,14 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.2.5
+    last_slice: OPR.99.0.4.4
   review:
     reviewed_at: '2026-12-31T20:38:25+00:00'
     reviewed_by: audit:OPR.99.0.2.5
     summary: reviewed; nothing patched
 - id: vault_checks
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - tests/test_checks.py
   description: >-
@@ -294,16 +294,17 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.4.2
+    last_slice: OPR.99.0.4.4
   review:
     reviewed_at: '2026-12-31T22:13:54+00:00'
     reviewed_by: audit:OPR.99.0.4.2
     summary: patched description
 - id: vault_ingest
   dimension: Atomic
-  status: clean
+  status: dirty
   files:
   - tests/test_ingest.py
+  - tests/fixtures/ingest/**
   description: >-
     Ingest for the lore keeper (v0.4.0). src/lorevault/ingest.py imports only the
     mission v040 section 5.1 set (stdlib difflib, fcntl, hashlib, os, shutil, sqlite3,
@@ -357,7 +358,7 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.4.3
+    last_slice: OPR.99.0.4.4
   review:
     reviewed_at: '2026-12-31T22:23:17+00:00'
     reviewed_by: audit:OPR.99.0.4.3
@@ -408,3 +409,25 @@ nodes:
     reviewed_by: audit:OPR.99.0.4.3
     summary: patched description, inputs, outputs, edges.depends_on, edges.implements,
       edges.member_of
+- id: lore_keeper_skill
+  dimension: Atomic
+  status: dirty
+  files:
+  - skills/lore-keeper/SKILL.md
+  description: >-
+    The lore-keeper agent skill (skills/lore-keeper/SKILL.md, v0.4.0 slice 04): preflight
+    with dirty_paths and ingested_sessions, extraction to a candidate file, the confidence
+    rubric, the ingest and commit snippet, the DM report and the newest-first rollback.
+    Product, not HACF lore. Tested by T8 (structure) and T9 (the worked example under
+    tests/fixtures/ingest/, owned by vault_ingest) in tests/test_ingest.py.
+  inputs: []
+  outputs: []
+  edges:
+    depends_on:
+    - vault_ingest
+    - vault_git_ops
+    - vault_checks
+    implements: []
+    member_of: []
+  provenance:
+    last_slice: OPR.99.0.4.4

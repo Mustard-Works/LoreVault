@@ -1989,3 +1989,402 @@ def test_us12_the_scan_catches_what_it_bans():
     assert run_calls == [None]
     assert {"shell=", "subprocess.Popen", "os.system", "'--no-verify'"} <= set(banned)
     assert ("pty", None) in imports
+
+
+# --- T8: the lore-keeper skill's structure (US13) ---------------------------------------------
+
+SKILL = ROOT / "skills" / "lore-keeper" / "SKILL.md"
+SECTIONS = (
+    "## 1. Purpose and limits",
+    "## 2. Preflight",
+    "## 3. Extraction",
+    "## 4. Confidence rubric",
+    "## 5. Run",
+    "## 6. Report to the DM",
+)
+# Every public name the skill may call from the library; each must be imported where it is used.
+SKILL_NAMES = {
+    "commit_session",
+    "dirty_paths",
+    "ingested_sessions",
+    "rollback_session",
+    "ingest_session",
+    "load_candidates",
+    "run_all_checks",
+    "compile_vault",
+}
+RAW_GIT = re.compile(
+    r"\bgit\s+(add|commit|push|pull|fetch|reset|checkout|switch|restore|revert|rm|stash|rebase"
+    r"|merge|tag|remote|config|clean|init|clone|cherry-pick|apply|am)\b"
+)
+
+
+def skill_text():
+    """The skill file's text."""
+    return SKILL.read_text(encoding="utf-8")
+
+
+def fenced(text, language):
+    """The bodies of every fenced block of ``language`` in ``text``."""
+    return re.findall(rf"^```{language}\n(.*?)^```$", text, flags=re.DOTALL | re.MULTILINE)
+
+
+def test_us13_the_frontmatter_names_the_skill_and_has_one_paragraph_of_description():
+    """US13: `name: lore-keeper` and a one-paragraph description naming the trigger."""
+    text = skill_text()
+    assert text.startswith("---\n")
+    head = text.split("\n---\n", 1)[0][4:]
+    meta = yaml.safe_load(head)
+    assert set(meta) == {"name", "description"}
+    assert meta["name"] == "lore-keeper"
+    assert isinstance(meta["description"], str) and meta["description"].strip()
+    assert "\n\n" not in meta["description"].strip()
+    assert "after a table session" in meta["description"]
+    assert "session log" in meta["description"]
+
+
+def test_us13_the_six_sections_are_there_in_order():
+    """US13: the six mission 5.6 sections, in order, and no other level-two heading."""
+    text = skill_text()
+    headings = [line for line in text.splitlines() if line.startswith("## ")]
+    assert tuple(headings) == SECTIONS
+
+
+def test_us13_every_python_snippet_parses_and_every_import_resolves():
+    """US13: each snippet parses; each `lorevault` name it uses exists and is imported there."""
+    blocks = fenced(skill_text(), "python")
+    assert len(blocks) >= 3
+    called_anywhere = set()
+    for source in blocks:
+        tree = ast.parse(source)
+        imported = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("lorevault"):
+                module = __import__(node.module, fromlist=["_"])
+                for alias in node.names:
+                    assert hasattr(module, alias.name), f"{node.module} has no {alias.name}"
+                    imported.add(alias.asname or alias.name)
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert alias.name.split(".")[0] != "subprocess"
+        used = {
+            n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id in SKILL_NAMES
+        }
+        assert used <= imported, f"used but not imported: {sorted(used - imported)}"
+        called_anywhere |= used
+    assert called_anywhere == SKILL_NAMES
+
+
+def test_us13_the_skill_runs_the_preflight_the_run_and_the_undo_in_the_mission_order():
+    """US13: preflight, then load, ingest and commit; the undo is newest first, then recompile."""
+    text = skill_text()
+    assert "dirty_paths(vault) == []" in text
+    assert "not in [number for number, _sha in ingested_sessions(vault)]" in text
+    assert text.index("load_candidates(") < text.index("ingest_session(vault")
+    assert text.index("ingest_session(vault") < text.index("commit_session(vault")
+    assert "if result.canonical or result.quarantined:" in text
+    undo = text[text.index("rollback_session(vault, sha)") :]
+    assert undo.index("compile_vault(") < undo.index("run_all_checks(")
+    assert "ingested_sessions(vault)[0]" in text  # newest first
+
+
+def test_us13_no_forbidden_string_anywhere_in_the_skill():
+    """US13: no raw git command, no skipped hook flag, no push or subprocess in any snippet."""
+    text = skill_text()
+    assert "--no-verify" not in text
+    assert RAW_GIT.search(text) is None
+    for source in fenced(text, "python") + fenced(text, "yaml"):
+        for banned in ("push", "subprocess", "os.system", "shell=", "--no-verify", "git "):
+            assert banned not in source, banned
+
+
+def test_us13_the_skill_states_the_limits_and_the_extraction_rules():
+    """US13: the limits, the one-mention rule and the report items are in the text."""
+    text = skill_text()
+    for phrase in (
+        "never** set `status`",
+        "never** run `git` yourself",
+        "You never push",
+        "never skip the commit hooks",
+        "world_time` on **every** event that cites a character",
+        "never use an exempt role",
+        "Never invent an id",
+        "never replace a name with an id you guessed",
+        "One mention per entity, per role, per event",
+        "reject the whole batch",
+        "kind: state_change",
+        "LV-ING-001",
+        "LV-ING-004",
+        "Anything under `0.85` is held for the DM",
+        "Only the newest session can be rolled back",
+        "Add `<mention>` to the aliases of `<id>`?",
+        "update the entity's status if it left play",
+    ):
+        assert phrase in text, phrase
+    # The candidate example in the skill never carries a status.
+    for block in fenced(text, "yaml"):
+        for item in yaml.safe_load(block):
+            assert "status" not in item
+
+
+# --- T9: the worked example against the sample vault (US15) -----------------------------------
+
+EXAMPLE = ROOT / "tests" / "fixtures" / "ingest"
+EXAMPLE_LOG = EXAMPLE / "session-009.md"
+EXAMPLE_CANDIDATES = EXAMPLE / "session-009.candidates.yaml"
+EXAMPLE_ORDER = (
+    "evt:ledger_found",
+    "evt:wren_confronts_vance",
+    "evt:duke_remembered",
+    "evt:duke_at_the_gate",
+    "evt:duke_speaks_in_crypt",
+    "evt:corvin_offers_passage",
+    "evt:vance_flees",
+)
+
+
+def queue_rows(result):
+    """The queued conflicts as (rule, severity, event, entity, summary), in queue order."""
+    return [(c.rule_id, c.severity, c.event_id, c.entity_id, c.summary) for c in result.queued]
+
+
+def statuses(vault_dir):
+    """Each example event's written status, by event id."""
+    return {
+        event_id: read_event(vault_dir, ingest._event_filename(event_id))["status"]
+        for event_id in EXAMPLE_ORDER
+    }
+
+
+def test_us15_the_example_candidates_are_the_files_and_carry_no_status():
+    """US15: the candidate file is the example, with short forms as written and no status."""
+    candidates = load_candidates(EXAMPLE_CANDIDATES)
+    assert tuple(c["id"] for c in candidates) == EXAMPLE_ORDER
+    assert all("status" not in c and "session_recorded" not in c for c in candidates)
+    log = EXAMPLE_LOG.read_text(encoding="utf-8")
+    for candidate in candidates:
+        low, high = candidate["provenance"]["line_range"]
+        assert candidate["provenance"]["source_file"] == EXAMPLE_LOG.name
+        assert 1 <= low <= high <= len(log.splitlines())
+    # The short forms are written as the log writes them, never as ids.
+    mentions = {i["entity"] for c in candidates for i in c["incidences"]}
+    assert {"Wren", "Duke Aldric", "The Pale Chamberlain", "Brother Corvin"} <= mentions
+    assert not [m for m in mentions if ":" in m]
+    # No role is repeated for one mention in one event (the skill's one-mention rule).
+    for candidate in candidates:
+        pairs = [(i["entity"], i["role"]) for i in candidate["incidences"]]
+        assert len(pairs) == len(set(pairs))
+
+
+def test_us15_the_worked_example_is_held_more_often_than_it_is_filed(vault):
+    """T9: two of seven are canonical; every other one is held, each for the rule named here."""
+    result = ingest_session(vault, 9, load_candidates(EXAMPLE_CANDIDATES))
+    wren = _provisional_id("Wren")
+    duke = _provisional_id("Duke Aldric")
+    corvin = _provisional_id("Brother Corvin")
+
+    assert result.canonical == ("evt:ledger_found", "evt:duke_remembered")
+    assert result.quarantined == (
+        "evt:wren_confronts_vance",
+        "evt:duke_at_the_gate",
+        "evt:duke_speaks_in_crypt",
+        "evt:corvin_offers_passage",
+        "evt:vance_flees",
+    )
+    assert statuses(vault) == {
+        "evt:ledger_found": "canonical",
+        "evt:wren_confronts_vance": "quarantined",
+        "evt:duke_remembered": "canonical",
+        "evt:duke_at_the_gate": "quarantined",
+        "evt:duke_speaks_in_crypt": "quarantined",
+        "evt:corvin_offers_passage": "quarantined",
+        "evt:vance_flees": "quarantined",
+    }
+    assert (len(result.canonical), len(result.canonical) + len(result.quarantined)) == (2, 7)
+    assert_invariant(result)
+
+    # Queue order is (rule, event, entity, summary). Each entry, with the rule behind it:
+    #  - LV-CHK-006: a provisional mention (Wren, Duke Aldric, Brother Corvin) or confidence 0.8;
+    #  - LV-ING-001: a state_change is always held for the DM (R72);
+    #  - LV-ING-002: the deceased duke in a speaking role, with no state_change to check against.
+    assert queue_rows(result) == [
+        (
+            "LV-CHK-006",
+            "quarantine",
+            "evt:corvin_offers_passage",
+            corvin,
+            f"evt:corvin_offers_passage references provisional entity {corvin}",
+        ),
+        (
+            "LV-CHK-006",
+            "quarantine",
+            "evt:duke_at_the_gate",
+            None,
+            "evt:duke_at_the_gate confidence 0.8 is below 0.85",
+        ),
+        (
+            "LV-CHK-006",
+            "quarantine",
+            "evt:duke_at_the_gate",
+            duke,
+            f"evt:duke_at_the_gate references provisional entity {duke}",
+        ),
+        (
+            "LV-CHK-006",
+            "quarantine",
+            "evt:duke_speaks_in_crypt",
+            wren,
+            f"evt:duke_speaks_in_crypt references provisional entity {wren}",
+        ),
+        (
+            "LV-CHK-006",
+            "quarantine",
+            "evt:wren_confronts_vance",
+            wren,
+            f"evt:wren_confronts_vance references provisional entity {wren}",
+        ),
+        (
+            "LV-ING-001",
+            "quarantine",
+            "evt:vance_flees",
+            None,
+            "evt:vance_flees retires canon or changes state (state_change); held for DM review",
+        ),
+        (
+            "LV-ING-002",
+            "quarantine",
+            "evt:duke_speaks_in_crypt",
+            "npc:duke_aldric",
+            "evt:duke_speaks_in_crypt cites npc:duke_aldric (deceased) without a world time"
+            " it can be checked against",
+        ),
+    ]
+    assert [
+        (c.rule_id, c.severity, c.event_id, c.entity_id, c.summary) for c in result.advisories
+    ] == [
+        (
+            "LV-ING-004",
+            "info",
+            "evt:duke_remembered",
+            "npc:duke_aldric",
+            "evt:duke_remembered cites npc:duke_aldric (deceased) as memory;"
+            " not checked against its death",
+        )
+    ]
+
+    # Resolutions: one per distinct mention, first seen first. Only exact names and aliases link.
+    assert result.resolutions == (
+        Resolution("Lord Vance", "npc:lord_vance", "name"),
+        Resolution("Castle Marrow", "location:castle_marrow", "name"),
+        Resolution("Wren", wren, "provisional", "no_match", (), ratio("Wren", "Wren Ashgrove")),
+        Resolution("The Pale Chamberlain", "npc:lord_vance", "alias"),
+        Resolution("Duke Aldric of Marrow", "npc:duke_aldric", "name"),
+        Resolution(
+            "Duke Aldric",
+            duke,
+            "provisional",
+            "no_match",
+            ("npc:duke_aldric",),
+            ratio("Duke Aldric", "Duke Aldric of Marrow"),
+        ),
+        Resolution(
+            "Brother Corvin",
+            corvin,
+            "provisional",
+            "no_match",
+            (),
+            result.resolutions[-1].ratio,
+        ),
+    )
+    # "Wren" is below the 0.50 suggestion floor and "Duke Aldric" is above it but below 0.90.
+    assert ratio("Wren", "Wren Ashgrove") < 0.50
+    assert 0.50 <= ratio("Duke Aldric", "Duke Aldric of Marrow") < 0.90
+    assert result.resolutions[-1].ratio < 0.50
+
+
+def test_us15_adding_the_aliases_the_dm_would_accept_files_one_more(tmp_path):
+    """T9: Duke Aldric was suggested; Wren was not, so the DM adds that alias knowing the PC.
+
+    Two aliases are added to a fresh copy and the same candidates are ingested again: three of
+    seven are canonical (Wren's confrontation joins them). The duke at the gate stays held by
+    confidence 0.8 and by LV-ING-002; the crypt scene stays held by LV-ING-002.
+    """
+    vault = tmp_path / "with_aliases"
+    shutil.copytree(SAMPLE_VAULT, vault)
+    for name, alias in (("duke_aldric.yaml", "Duke Aldric"), ("pc_wren.yaml", "Wren")):
+        path = vault / "entities" / name
+        text = path.read_text(encoding="utf-8").rstrip("\n")
+        path.write_text(f"{text}\naliases: [{alias}]\n", encoding="utf-8")
+
+    result = ingest_session(vault, 9, load_candidates(EXAMPLE_CANDIDATES))
+    corvin = _provisional_id("Brother Corvin")
+
+    assert result.canonical == (
+        "evt:ledger_found",
+        "evt:wren_confronts_vance",
+        "evt:duke_remembered",
+    )
+    assert result.quarantined == (
+        "evt:duke_at_the_gate",
+        "evt:duke_speaks_in_crypt",
+        "evt:corvin_offers_passage",
+        "evt:vance_flees",
+    )
+    assert statuses(vault) == {
+        "evt:ledger_found": "canonical",
+        "evt:wren_confronts_vance": "canonical",
+        "evt:duke_remembered": "canonical",
+        "evt:duke_at_the_gate": "quarantined",
+        "evt:duke_speaks_in_crypt": "quarantined",
+        "evt:corvin_offers_passage": "quarantined",
+        "evt:vance_flees": "quarantined",
+    }
+    assert (len(result.canonical), len(result.canonical) + len(result.quarantined)) == (3, 7)
+    assert_invariant(result)
+    assert queue_rows(result) == [
+        (
+            "LV-CHK-006",
+            "quarantine",
+            "evt:corvin_offers_passage",
+            corvin,
+            f"evt:corvin_offers_passage references provisional entity {corvin}",
+        ),
+        (
+            "LV-CHK-006",
+            "quarantine",
+            "evt:duke_at_the_gate",
+            None,
+            "evt:duke_at_the_gate confidence 0.8 is below 0.85",
+        ),
+        (
+            "LV-ING-001",
+            "quarantine",
+            "evt:vance_flees",
+            None,
+            "evt:vance_flees retires canon or changes state (state_change); held for DM review",
+        ),
+        (
+            "LV-ING-002",
+            "quarantine",
+            "evt:duke_at_the_gate",
+            "npc:duke_aldric",
+            "evt:duke_at_the_gate cites npc:duke_aldric (deceased) without a world time"
+            " it can be checked against",
+        ),
+        (
+            "LV-ING-002",
+            "quarantine",
+            "evt:duke_speaks_in_crypt",
+            "npc:duke_aldric",
+            "evt:duke_speaks_in_crypt cites npc:duke_aldric (deceased) without a world time"
+            " it can be checked against",
+        ),
+    ]
+    by_mention = {r.mention: r for r in result.resolutions}
+    assert by_mention["Wren"] == Resolution("Wren", "pc:wren_ashgrove", "alias")
+    assert by_mention["Duke Aldric"] == Resolution("Duke Aldric", "npc:duke_aldric", "alias")
+    assert by_mention["Brother Corvin"].reason == "no_match"  # still an unknown new NPC
+    # The aliases changed only which mentions link; the written events are the same files.
+    assert [p.name for p in result.written] == [
+        ingest._event_filename(event_id) for event_id in EXAMPLE_ORDER
+    ]

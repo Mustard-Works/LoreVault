@@ -10,7 +10,7 @@ intent: "Write skills/lore-keeper/SKILL.md to the mission 5.6 procedure and a te
 depends_on: [OPR.99.0.4.2, OPR.99.0.4.3]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: lore_keeper_skill
 parent: null
 hacf_touches: [skills/lore-keeper/SKILL.md, "tests/fixtures/ingest/**", tests/test_ingest.py, SOURCES.yml]
@@ -55,11 +55,11 @@ the gate as built and pinned; the proof explains each one by its rule.
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: Write `SKILL.md`.
-- [ ] Task 2: Write the session log and candidate file.
-- [ ] Task 3: Add the `SOURCES.yml` entry; run `hyper_data.py validate`.
-- [ ] Task 4: T8 (frontmatter parse, import check by AST over the snippet, forbidden strings) and T9.
-- [ ] Task 5: `hyper_ledger.py ensure-node lore_keeper_skill` (files `skills/lore-keeper/SKILL.md`,
+- [x] Task 1: Write `SKILL.md`.
+- [x] Task 2: Write the session log and candidate file.
+- [x] Task 3: Add the `SOURCES.yml` entry; run `hyper_data.py validate`.
+- [x] Task 4: T8 (frontmatter parse, import check by AST over the snippet, forbidden strings) and T9.
+- [x] Task 5: `hyper_ledger.py ensure-node lore_keeper_skill` (files `skills/lore-keeper/SKILL.md`,
   depends on `vault_ingest`, `vault_git_ops`, `vault_checks`); add `tests/fixtures/ingest/**` to
   `vault_ingest`.
 - [ ] Task 6: Run `pytest tests/test_ingest.py -q` through the lease.

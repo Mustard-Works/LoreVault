@@ -16,7 +16,7 @@
 | OPR.99.0.4.1 | 01-alias-resolver | audited |  | 2026-12-31T21:58:52+00:00 audited |
 | OPR.99.0.4.2 | 02-ingest-gate | audited | OPR.99.0.4.1 | 2026-12-31T22:14:27+00:00 audited |
 | OPR.99.0.4.3 | 03-git-ops | audited | OPR.99.0.4.2 | 2026-12-31T22:23:40+00:00 audited |
-| OPR.99.0.4.4 | 04-lore-keeper-skill | compiled | OPR.99.0.4.2, OPR.99.0.4.3 | 2026-12-31T21:50:10+00:00 compiled |
+| OPR.99.0.4.4 | 04-lore-keeper-skill | executed | OPR.99.0.4.2, OPR.99.0.4.3 | 2026-12-31T22:28:39+00:00 executed |
 | OPR.99.0.4.5 | 05-ingest-docs | compiled | OPR.99.0.4.4 | 2026-12-31T21:50:10+00:00 compiled |
 | OPR.99.0.4.6 | 06-release-gate | compiled | OPR.99.0.4.5 | 2026-12-31T21:50:10+00:00 compiled |
 <!-- END HACF GENERATED: slice-table -->

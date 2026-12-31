@@ -19,3 +19,11 @@ entries:
     'on': '2026-12-28'
     how: hand-written by the team for this project; no source material was copied
   allow_overlap: true
+- glob: tests/fixtures/ingest/**
+  verdict: own
+  provenance: Team-invented worked example (a session log and its candidate file) for LoreVault's lore-keeper tests; no third-party setting text.
+  checked:
+    by: build-execute@lorevault-hacf
+    'on': '2026-12-31'
+    how: hand-written by the team for this project; no source material was copied
+  allow_overlap: true
