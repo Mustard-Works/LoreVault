@@ -10,7 +10,7 @@ intent: "Write docs/checks.md as the rule, queue and delta-gate contract, export
 depends_on: [OPR.99.0.3.3, OPR.99.0.3.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: release_docs
 parent: null
 hacf_touches: [docs/checks.md, src/lorevault/__init__.py, pyproject.toml, tests/test_package.py, CHANGELOG.md, README.md, docs/ROADMAP.md, docs/Living_Master_Plan.md]
@@ -71,11 +71,11 @@ US10
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: Write `docs/checks.md` per requirement 1.
-- [ ] Task 2: Add the `__init__` exports and set the versions in `__init__`, `pyproject.toml` and
+- [x] Task 1: Write `docs/checks.md` per requirement 1.
+- [x] Task 2: Add the `__init__` exports and set the versions in `__init__`, `pyproject.toml` and
   `tests/test_package.py`.
-- [ ] Task 3: Add `CHANGELOG.md` `## [0.3.0]`, undated until the release commit.
-- [ ] Task 4: Update the README, ROADMAP and Living Master Plan lines.
+- [x] Task 3: Add `CHANGELOG.md` `## [0.3.0]`, undated until the release commit.
+- [x] Task 4: Update the README, ROADMAP and Living Master Plan lines.
 - [ ] Task 5: Reinstall editable, then run `tests/test_package.py` and `tests/test_checks.py`
   through the lease. Run `hyper_readme.py check` and record its result. It is expected to fail
   until slice 06 dates the CHANGELOG (v020 NOTES, slice 05), so it is not this slice's oracle;

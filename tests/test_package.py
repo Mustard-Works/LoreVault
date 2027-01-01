@@ -11,7 +11,7 @@ SRC = Path(__file__).resolve().parent.parent / "src" / "lorevault"
 
 def test_version_matches_metadata():
     """The module attribute, the installed metadata and the release agree."""
-    assert lorevault.__version__ == "0.2.0"
+    assert lorevault.__version__ == "0.3.0"
     assert importlib.metadata.version("lorevault") == lorevault.__version__
 
 

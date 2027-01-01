@@ -29,7 +29,7 @@
 - [x] Step 3: Scaffold the standalone `lorevault` Python package (`pyproject.toml`, MIT license, `src/lorevault/compiler.py`). (Approved at planning level 2026-12-27)
 - [x] Step 4: Define point-in-time masked query function (`what_does_observer_know`) and leakage test fixture. (Approved at planning level 2026-12-27; built in v0.2.0 as `lorevault.queries`, with the `dm` canon view and the observation `about` list recorded in `CHANGELOG.md` and `docs/queries.md`)
 - [x] Step 5: Lock the Lore Keeper skill specification (`SKILL.md`). (Approved at planning level 2026-12-27)
-- [x] Step 6: Lock deterministic consistency check rules (`src/lorevault/checks.py`, `LV-CHK-001` through `LV-CHK-006`) and quarantine payload format. (Approved at planning level 2026-12-27)
+- [x] Step 6: Lock deterministic consistency check rules (`src/lorevault/checks.py`, `LV-CHK-001` through `LV-CHK-006`) and quarantine payload format. (Approved at planning level 2026-12-27; built in v0.3.0 as `lorevault.checks`, with the rule, queue and delta-gate contract in `docs/checks.md` and the deviations V1-V11 in `CHANGELOG.md`)
 - [x] Step 7: Lock the one-way Foundry VTT export mapping (`src/lorevault/exporter/foundry.py`) for visibility-masked journals, entity compendiums, and deterministic 16-char IDs. (Approved at planning level 2026-12-27)
 
 ## Known Constraints & Open Questions
@@ -38,6 +38,7 @@
 - UX Constraint: Avoid cumbersome manual canon promotion gates; the Lore Keeper skill handles routine updates, consistency checks, and retirements autonomously.
 - Later (not v0.1.0): fictional-calendar support. Evaluate the options in TJ's notes on open-source fictional calendar libraries, with a licence check before any library's code is read. Until then `world_time.start`/`end` are integers on the campaign's own calendar (TJ 2026-12-28, Q1 "A for now").
 - Later (not v0.1.0): timed entity conditions that switch on and off at world times (for example corrupted/cleansed, cursed/curse lifted), kept separate from the single lifecycle `status` (TJ 2026-12-28, Q2).
+- Versioning rule (TJ 2027-01-01): from now on a fix or adjustment to something that already exists ships as a point release `0.x.y`; something new a user would use moves to the next `0.x`. Planned milestone versions are not renumbered.
 - Status values can be added later: entity and event `status` values are add-only, like schema fields. A later version may add a value but never renames or removes one, so files written earlier stay valid (TJ 2026-12-28, Q2).
 
 ## The Graveyard
@@ -58,3 +59,5 @@
 - 2026-12-27: Approved and locked Step 7 one-way Foundry VTT export mapping; v1 planning architecture complete across all 4 phases.
 - 2026-12-28: Released v0.1.0 (package scaffold, schema, SQLite compiler, sample vault); recorded the fictional-calendar and timed-condition "Later" items and the add-only status rule.
 - 2026-12-31: Built v0.2.0 (observer-scoped queries, leakage firewall, `about` list on observations, `docs/queries.md`); deviations from the handoff are listed in `CHANGELOG.md`. Release date follows the tag.
+- 2026-12-31: Built v0.3.0 (deterministic consistency checks `LV-CHK-001` to `LV-CHK-006`, the DM-only quarantine queue, `docs/checks.md`); deviations from the handoff are listed in `CHANGELOG.md`. Release date follows the tag.
+- 2027-01-01: Recorded TJ's versioning rule (point release for a fix or adjustment, next `0.x` for something new; planned milestones are not renumbered).

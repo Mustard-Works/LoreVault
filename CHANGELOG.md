@@ -3,6 +3,37 @@
 All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.0] - Unreleased
+
+### Added
+- `lorevault.checks`: `run_all_checks(conn)` runs six deterministic, read-only consistency rules (`LV-CHK-001` to `LV-CHK-006`) over a compiled index and returns typed, frozen `Conflict` records in a fixed order: a dead or retired entity's later appearance, broken `supersedes` chains, two owners of one unique item, dangling and merged references, names leaked into party or public text, and low-confidence or `provisional:` extractions.
+- `append_quarantine_queue(queue_path, conflicts)` appends the `quarantine`-severity conflicts to a Markdown queue file for the DM. It is locked, atomic, idempotent and add-only: existing entries and the text around them are kept byte for byte.
+- `docs/checks.md`, the rule, queue and delta-gate contract.
+- `tests/test_checks.py`, a synthetic suite with one test per rule, the queue behaviour and a pinned conflict list for the sample vault.
+
+### Changed
+- The package exports `Conflict`, `run_all_checks` and `append_quarantine_queue`.
+
+### Deviations from the handoff
+- V1: `docs/checks.md`, the package exports and the release docs were added to the handoff's two files.
+- V2: LV-CHK-004 also checks the `about` entries of observations.
+- V3: a `merged` id whose `merged_into` chain breaks is `quarantine`, not `info`.
+- V4: LV-CHK-003 reads the `non_unique` tag from the item entity, because events have no tags.
+- V5: LV-CHK-005's "withheld" means not yet cited by that observer, and "cites" means the observation's `about`; a secret alias of an already-cited entity is not detected.
+- V6: `checks.py` also uses the standard-library modules `fcntl`, `hashlib`, `json`, `os`, `pathlib`, `re` and `secrets`, and `yaml`.
+- V7: LV-CHK-001's "later" is the latest live `state_change` on which the entity holds a non-exempt role.
+- V8: LV-CHK-001 also gives an `info` for a dead or retired entity with no usable lifecycle event.
+- V9: rules 001, 003, 005 and 006 compare live edges only (canonical and not superseded).
+- V10: rules 001 and 003 follow `merged_into` chains that resolve.
+- V11: the "zero conflicts" gate is defined as the delta gate in `docs/checks.md`.
+
+### Data licence
+The sample vault is unchanged and is the team's own invention (no third-party setting text);
+`release-lines` lists no third-party data.
+
+### Notes
+- Tests ran on the host's Python only; Python 3.11 is untested until v1.0.0.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

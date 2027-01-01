@@ -1,6 +1,6 @@
 <!--
 README standard. `python3 .agents/scripts/hyper_readme.py check` reads this file.
-The release badge moves to v0.2.0 at the release commit.
+The release badge moves to v0.3.0 at the release commit.
 -->
 
 <div align="center">
@@ -20,7 +20,8 @@ The release badge moves to v0.2.0 at the release commit.
 
 <!-- one bullet per released version, oldest first -->
 - A YAML record schema and a deterministic SQLite compiler (v0.1.0);
-- Observer-scoped, point-in-time queries that keep DM-only and future-session content out of what a player or faction knew (v0.2.0).
+- Observer-scoped, point-in-time queries that keep DM-only and future-session content out of what a player or faction knew (v0.2.0);
+- Deterministic consistency checks that return typed conflicts, and a DM-only quarantine queue for the ones that must not become canon silently (v0.3.0).
 <!-- /hacf:pitch -->
 
 <p align="center">
@@ -65,6 +66,12 @@ versions can ask questions of the campaign without reading every file.
 - **Quarantine aware**: quarantined events are hidden unless asked for; retracted events are never returned.
 - The read-side contract is in [docs/queries.md](docs/queries.md).
 
+### Consistency checks and quarantine queue (v0.3.0)
+- **`run_all_checks`**: six deterministic, read-only rules (`LV-CHK-001` to `LV-CHK-006`) over a compiled index, returning typed `Conflict` records in a fixed order: a dead or retired entity's later appearance, broken `supersedes` chains, two owners of one unique item, dangling or merged references, names leaked into party or public text, and low-confidence or `provisional:` extractions.
+- **`append_quarantine_queue`**: appends the quarantine-severity conflicts to a DM-only Markdown queue. It is idempotent and add-only, and it keeps everything already in the file byte for byte.
+- **Checks report, never repair**: nothing in a vault or database changes.
+- The rule, queue and delta-gate contract is in [docs/checks.md](docs/checks.md).
+
 ## ⚡ Get Started
 
 ### 1. Prerequisites
@@ -91,14 +98,14 @@ for row in conn.execute("SELECT id, name FROM entities"):
 
 `schema.py` turns YAML text into validated, frozen records and knows nothing about SQLite.
 `compiler.py` discovers files, calls the schema, and writes rows, and knows nothing about YAML
-semantics. `queries.py` only reads the compiled index, with `SELECT` statements. The compiled
+semantics. `queries.py` only reads the compiled index, with `SELECT` statements. `checks.py` does the same for its rules, and its one write is the quarantine queue file. The compiled
 `lorevault.db` is a build output, never committed.
 
 ## 📂 Directory Structure
 
-- `src/lorevault/` - the package: `schema.py` and `compiler.py` at v0.1.0, `queries.py` at v0.2.0.
+- `src/lorevault/` - the package: `schema.py` and `compiler.py` at v0.1.0, `queries.py` at v0.2.0, `checks.py` at v0.3.0.
 - `tests/` - unit tests and the sample vault in `tests/fixtures/sample_vault/`.
-- `docs/` - the record schema (`schema.md`), the read-side contract (`queries.md`) and the roadmap (`ROADMAP.md`).
+- `docs/` - the record schema (`schema.md`), the read-side contract (`queries.md`), the checks and queue contract (`checks.md`) and the roadmap (`ROADMAP.md`).
 
 ## 🛠️ Development
 
@@ -111,9 +118,9 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
 ### Built
 - v0.1.0: Package Scaffold, Schema & SQLite Compiler
 - v0.2.0: Epistemic Query Engine & Leakage Firewall
+- v0.3.0: Deterministic Consistency Checks & Quarantine
 
 ### Planned
-- v0.3.0: Deterministic Consistency Checks & Quarantine
 - v0.4.0: Alias Resolution, Git Ops & Lore Keeper Skill
 - v0.5.0: One-Way Foundry VTT Exporter
 - v1.0.0: Unified CLI, Tablehand Integration & Release
