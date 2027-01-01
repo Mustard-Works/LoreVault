@@ -76,12 +76,12 @@ nodes:
   description: >-
     Release documents: README.md to the HACF README standard (pitch bullets for v0.1.0
     and v0.2.0, a v0.2.0 Features section on the epistemic queries and leakage firewall,
-    v0.2.0 under Built; release badge still v0.1.0 until the release commit), docs/ROADMAP.md
-    (v0.1.0 and v0.2.0 under Built), CHANGELOG.md with an undated [0.2.0] - Unreleased
-    section (Added, Changed, Deviations from the handoff V1-V6 and R25 without naming
-    the published setting, Data licence, Notes) above the dated [0.1.0] - 2026-12-28
-    section, docs/queries.md, the read-side contract for lorevault.queries (no session
-    axis on status, firewall not authorization, signatures and argument rules, visibility
+    v0.2.0 under Built; release badge v0.2.0 since the release commit c699476), docs/ROADMAP.md
+    (v0.1.0 and v0.2.0 under Built), CHANGELOG.md with a [0.2.0] - 2026-12-31 section
+    (Added, Changed, Deviations from the handoff V1-V6 and R25 without naming the
+    published setting, Data licence, Notes) above the dated [0.1.0] - 2026-12-28 section,
+    docs/queries.md, the read-side contract for lorevault.queries (no session axis
+    on status, firewall not authorization, signatures and argument rules, visibility
     and ordering, observer and canon row keys, null dm fields, entity history as current
     belief, exact-match observer ids, authoring rule, SQLite 3.25 floor and connection
     handling, deviations), and docs/Living_Master_Plan.md, the working copy of the
@@ -93,10 +93,10 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.99.0.2.5
+    last_slice: OPR.99.0.2.6
   review:
-    reviewed_at: '2026-12-31T20:38:25+00:00'
-    reviewed_by: audit:OPR.99.0.2.5
+    reviewed_at: '2027-01-01T18:02:20+00:00'
+    reviewed_by: audit:OPR.99.0.2.6
     summary: patched description
 - id: vault_schema
   dimension: Atomic
@@ -142,10 +142,10 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.2.5
+    last_slice: OPR.99.0.2.6
   review:
-    reviewed_at: '2026-12-31T20:38:25+00:00'
-    reviewed_by: audit:OPR.99.0.2.5
+    reviewed_at: '2027-01-01T18:02:20+00:00'
+    reviewed_by: audit:OPR.99.0.2.6
     summary: reviewed; nothing patched
 - id: vault_compiler
   dimension: Atomic
@@ -198,10 +198,10 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.2.5
+    last_slice: OPR.99.0.2.6
   review:
-    reviewed_at: '2026-12-31T20:38:25+00:00'
-    reviewed_by: audit:OPR.99.0.2.5
+    reviewed_at: '2027-01-01T18:02:20+00:00'
+    reviewed_by: audit:OPR.99.0.2.6
     summary: reviewed; nothing patched
 - id: vault_queries
   dimension: Atomic
@@ -247,10 +247,10 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.2.5
+    last_slice: OPR.99.0.2.6
   review:
-    reviewed_at: '2026-12-31T20:38:25+00:00'
-    reviewed_by: audit:OPR.99.0.2.5
+    reviewed_at: '2027-01-01T18:02:20+00:00'
+    reviewed_by: audit:OPR.99.0.2.6
     summary: reviewed; nothing patched
 - id: vault_checks
   dimension: Atomic

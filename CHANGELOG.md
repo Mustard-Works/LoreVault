@@ -3,7 +3,7 @@
 All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-31
 
 ### Added
 - `lorevault.queries`: `what_does_observer_know`, `get_entity_history` and `get_timeline`, point-in-time reads of the compiled index for the dm, the party or any other observer. A non-dm result is built only from that observer's own observations, so DM-only and future-session content cannot appear in it; quarantined events are hidden unless asked for (`include_quarantined`), and `retracted` events are never returned.
