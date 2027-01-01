@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/06-qa.md - qa PASS: v0.3.0 gate items 0-7 pass on dde5972; suite exit 0 per host log (builder lease run)
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]

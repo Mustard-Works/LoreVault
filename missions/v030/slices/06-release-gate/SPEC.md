@@ -2,7 +2,7 @@
 id: OPR.99.0.3.6
 slice: 06-release-gate
 mission: v030
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Prove v0.3.0 on its release commit with the mission 5.8 gate (v0.2.0 ta
 depends_on: [OPR.99.0.3.5]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: release_docs
 parent: null
 hacf_touches: [CHANGELOG.md]

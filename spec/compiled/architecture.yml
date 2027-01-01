@@ -66,7 +66,7 @@ nodes:
     summary: patched description
 - id: release_docs
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - README.md
   - docs/ROADMAP.md
@@ -79,22 +79,21 @@ nodes:
     v0.2.0 and v0.3.0; Features sections for v0.2.0 on the epistemic queries and leakage
     firewall and for v0.3.0 on the consistency checks and quarantine queue; checks.py
     and docs/checks.md in Core Architecture and Directory Structure; v0.1.0 to v0.3.0
-    under Built; the release badge stays v0.2.0 until the v0.3.0 release commit),
-    docs/ROADMAP.md (v0.1.0 to v0.3.0 under Built), CHANGELOG.md with an undated [0.3.0]
-    - Unreleased section (Added, Changed, Deviations from the handoff V1-V11, Data
-    licence, Notes) above the dated [0.2.0] - 2026-12-31 section (deviations V1-V6
-    and R25 without naming the published setting) and the dated [0.1.0] - 2026-12-28
-    section, docs/queries.md, the read-side contract for lorevault.queries (no session
-    axis on status, firewall not authorization, signatures and argument rules, visibility
-    and ordering, observer and canon row keys, null dm fields, entity history as current
-    belief, exact-match observer ids, authoring rule, SQLite 3.25 floor and connection
-    handling, deviations), docs/checks.md, the contract for lorevault.checks (checks
-    report and never repair, the three signatures, terms, the rule table for LV-CHK-001
-    to LV-CHK-006 with formatting, world-time and per-rule notes, Rule 7 coverage,
-    the delta gate, the quarantine/queue.md file format as an add-only contract and
-    its behaviour, limits), and docs/Living_Master_Plan.md, the working copy of the
-    handoff's Living Master Plan with its Later lines, the versioning rule (TJ 2027-01-01),
-    Step 4 and Step 6 build notes and change log.
+    under Built; the release badge shows v0.3.0), docs/ROADMAP.md (v0.1.0 to v0.3.0
+    under Built), CHANGELOG.md with a dated [0.3.0] - 2027-01-01 section (Added, Changed,
+    Deviations from the handoff V1-V11, Data licence, Notes) above the dated [0.2.0]
+    - 2026-12-31 section (deviations V1-V6 and R25 without naming the published setting)
+    and the dated [0.1.0] - 2026-12-28 section, docs/queries.md, the read-side contract
+    for lorevault.queries (no session axis on status, firewall not authorization,
+    signatures and argument rules, visibility and ordering, observer and canon row
+    keys, null dm fields, entity history as current belief, exact-match observer ids,
+    authoring rule, SQLite 3.25 floor and connection handling, deviations), docs/checks.md,
+    the contract for lorevault.checks (checks report and never repair, the three signatures,
+    terms, the rule table for LV-CHK-001 to LV-CHK-006 with formatting, world-time
+    and per-rule notes, Rule 7 coverage, the delta gate, the quarantine/queue.md file
+    format as an add-only contract and its behaviour, limits), and docs/Living_Master_Plan.md,
+    the working copy of the handoff's Living Master Plan with its Later lines, the
+    versioning rule (TJ 2027-01-01), Step 4 and Step 6 build notes and change log.
   inputs: []
   outputs: []
   edges:
@@ -104,8 +103,8 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.6
   review:
-    reviewed_at: '2027-01-01T19:10:10+00:00'
-    reviewed_by: audit:OPR.99.0.3.5
+    reviewed_at: '2027-01-01T23:36:33+00:00'
+    reviewed_by: audit:OPR.99.0.3.6
     summary: patched description
 - id: vault_schema
   dimension: Atomic
