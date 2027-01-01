@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/06-qa.md - qa PASS: v0.2.0 gate items 1-7 pass on 703da56: suite exit 0 via the lease (host log), licences equal v0.1.0, scans clean; host SQLite 3.53.1 (.venv)
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
