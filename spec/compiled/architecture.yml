@@ -63,7 +63,7 @@ nodes:
     summary: reviewed; nothing patched
 - id: release_docs
   dimension: Module
-  status: clean
+  status: dirty
   files:
   - README.md
   - docs/ROADMAP.md
@@ -90,14 +90,14 @@ nodes:
     implements: []
     member_of: []
   provenance:
-    last_slice: OPR.99.0.2.5
+    last_slice: OPR.99.0.2.6
   review:
     reviewed_at: '2026-12-31T20:38:25+00:00'
     reviewed_by: audit:OPR.99.0.2.5
     summary: patched description
 - id: vault_schema
   dimension: Atomic
-  status: clean
+  status: dirty
   files:
   - docs/schema.md
   - tests/test_schema.py
@@ -139,14 +139,14 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.2.5
+    last_slice: OPR.99.0.2.6
   review:
     reviewed_at: '2026-12-31T20:38:25+00:00'
     reviewed_by: audit:OPR.99.0.2.5
     summary: reviewed; nothing patched
 - id: vault_compiler
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - tests/test_compiler.py
   - SOURCES.yml
@@ -195,14 +195,14 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.2.5
+    last_slice: OPR.99.0.2.6
   review:
     reviewed_at: '2026-12-31T20:38:25+00:00'
     reviewed_by: audit:OPR.99.0.2.5
     summary: reviewed; nothing patched
 - id: vault_queries
   dimension: Atomic
-  status: clean
+  status: needs_review
   files:
   - tests/test_queries.py
   description: >-
@@ -244,7 +244,7 @@ nodes:
     member_of:
     - lorevault
   provenance:
-    last_slice: OPR.99.0.2.5
+    last_slice: OPR.99.0.2.6
   review:
     reviewed_at: '2026-12-31T20:38:25+00:00'
     reviewed_by: audit:OPR.99.0.2.5

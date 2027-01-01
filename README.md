@@ -24,7 +24,7 @@ The release badge moves to v0.2.0 at the release commit.
 <!-- /hacf:pitch -->
 
 <p align="center">
-    <a href="https://github.com/Mustard-Works/LoreVault/releases/latest"><img src="https://img.shields.io/badge/release-v0.1.0-blue" alt="Latest Release"/></a>
+    <a href="https://github.com/Mustard-Works/LoreVault/releases/latest"><img src="https://img.shields.io/badge/release-v0.2.0-blue" alt="Latest Release"/></a>
     <a href="https://github.com/Mustard-Works/LoreVault/stargazers"><img src="https://img.shields.io/github/stars/Mustard-Works/LoreVault?style=social" alt="GitHub stars"/></a>
     <a href="https://github.com/Mustard-Works/LoreVault/blob/main/LICENSE"><img src="https://img.shields.io/github/license/Mustard-Works/LoreVault" alt="License"/></a>
 </p>
