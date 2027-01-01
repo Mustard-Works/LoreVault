@@ -3,7 +3,7 @@
 All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.3.0] - Unreleased
+## [0.3.0] - 2027-01-01
 
 ### Added
 - `lorevault.checks`: `run_all_checks(conn)` runs six deterministic, read-only consistency rules (`LV-CHK-001` to `LV-CHK-006`) over a compiled index and returns typed, frozen `Conflict` records in a fixed order: a dead or retired entity's later appearance, broken `supersedes` chains, two owners of one unique item, dangling and merged references, names leaked into party or public text, and low-confidence or `provisional:` extractions.
