@@ -6,9 +6,9 @@
 ## Current state
 
 <!-- BEGIN HACF GENERATED: current-state -->
-- hacf_status: audit_failed
-- status: active
-- last event: 2027-01-01T18:44:19+00:00 audit_failed
+- hacf_status: audited
+- status: done
+- last event: 2027-01-01T19:10:33+00:00 audited
 <!-- END HACF GENERATED: current-state -->
 
 ## Outcomes
@@ -17,3 +17,6 @@
 - 2027-01-01T18:04:40+00:00 executing - escape_tracking: v1; Start e524d6fbd37f7b7c2dea200a04883fdd017ddbea
 - 2027-01-01T18:39:40+00:00 executed
 - 2027-01-01T18:44:19+00:00 audit_failed
+- 2027-01-01T19:10:33+00:00 executing - fix round 1 (d4a274b), recorded by audit: builder omitted it; Start 1945749
+- 2027-01-01T19:10:33+00:00 executed - fix round 1 (d4a274b), recorded by audit
+- 2027-01-01T19:10:33+00:00 audited

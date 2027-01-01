@@ -2,20 +2,20 @@ schema: hacf.ledger/v2
 nodes:
 - id: lorevault
   dimension: System
-  status: dirty
+  status: clean
   files:
   - src/lorevault/**
   description: >-
     The lorevault Python package (src layout): a local-first, Git-backed campaign
     state engine for tabletop RPGs. It holds __init__.py (module docstring, __version__
-    = "0.2.0", and exports compile_vault, SchemaError, what_does_observer_know, get_entity_history
-    and get_timeline via __all__), schema.py, the record schema (see vault_schema),
+    = "0.3.0", and exports compile_vault, SchemaError, what_does_observer_know, get_entity_history,
+    get_timeline, Conflict, run_all_checks and append_quarantine_queue via __all__,
+    nine names counting __version__), schema.py, the record schema (see vault_schema),
     compiler.py, the vault compiler that turns a vault directory into a SQLite index
     (see vault_compiler), queries.py, the observer-scoped read layer on that index
     (see vault_queries), and, from v0.3.0, checks.py, the read-only consistency checks
     over the index plus append_quarantine_queue, the one writer, which appends quarantine
-    conflicts to the DM's Markdown queue file (see vault_checks; not yet exported
-    from __init__).
+    conflicts to the DM's Markdown queue file (see vault_checks).
   inputs: []
   outputs: []
   edges:
@@ -25,12 +25,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.5
   review:
-    reviewed_at: '2026-12-31T21:24:52+00:00'
-    reviewed_by: audit:OPR.99.0.3.4
+    reviewed_at: '2027-01-01T19:10:10+00:00'
+    reviewed_by: audit:OPR.99.0.3.5
     summary: patched description
 - id: package_scaffold
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - LICENSE
   - pyproject.toml
@@ -38,13 +38,13 @@ nodes:
   - .gitignore
   - tests/test_package.py
   description: >-
-    Packaging and repository scaffold: MIT LICENSE, pyproject.toml on flit_core (PEP
-    639 license = "MIT", license-files, requires-python >=3.11, runtime dependency
-    pyyaml>=6.0, dev extra pytest>=8.0, [tool.uv] environments linux and darwin, ruff
-    config), uv.lock resolved for Linux and macOS only, LoreVault ignore patterns
-    appended below the HACF managed .gitignore block, a placeholder README.md, and
-    tests/test_package.py checking version agreement with importlib.metadata and that
-    every src/lorevault module parses with the Python 3.11 grammar.
+    Packaging and repository scaffold: MIT LICENSE, pyproject.toml on flit_core (version
+    0.3.0, PEP 639 license = "MIT", license-files, requires-python >=3.11, runtime
+    dependency pyyaml>=6.0, dev extra pytest>=8.0, [tool.uv] environments linux and
+    darwin, ruff config), uv.lock resolved for Linux and macOS only, LoreVault ignore
+    patterns appended below the HACF managed .gitignore block, and tests/test_package.py
+    checking that lorevault.__version__ is 0.3.0 and agrees with importlib.metadata,
+    and that every src/lorevault module parses with the Python 3.11 grammar.
   inputs:
   - data_type: runtime dependency
     external: pyyaml
@@ -61,12 +61,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.5
   review:
-    reviewed_at: '2026-12-31T20:38:25+00:00'
-    reviewed_by: audit:OPR.99.0.2.5
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-01T19:10:10+00:00'
+    reviewed_by: audit:OPR.99.0.3.5
+    summary: patched description
 - id: release_docs
   dimension: Module
-  status: dirty
+  status: clean
   files:
   - README.md
   - docs/ROADMAP.md
@@ -75,18 +75,26 @@ nodes:
   - docs/queries.md
   - docs/checks.md
   description: >-
-    Release documents: README.md to the HACF README standard (pitch bullets for v0.1.0
-    and v0.2.0, a v0.2.0 Features section on the epistemic queries and leakage firewall,
-    v0.2.0 under Built; release badge v0.2.0 since the release commit c699476), docs/ROADMAP.md
-    (v0.1.0 and v0.2.0 under Built), CHANGELOG.md with a [0.2.0] - 2026-12-31 section
-    (Added, Changed, Deviations from the handoff V1-V6 and R25 without naming the
-    published setting, Data licence, Notes) above the dated [0.1.0] - 2026-12-28 section,
-    docs/queries.md, the read-side contract for lorevault.queries (no session axis
-    on status, firewall not authorization, signatures and argument rules, visibility
+    Release documents: README.md to the HACF README standard (pitch bullets for v0.1.0,
+    v0.2.0 and v0.3.0; Features sections for v0.2.0 on the epistemic queries and leakage
+    firewall and for v0.3.0 on the consistency checks and quarantine queue; checks.py
+    and docs/checks.md in Core Architecture and Directory Structure; v0.1.0 to v0.3.0
+    under Built; the release badge stays v0.2.0 until the v0.3.0 release commit),
+    docs/ROADMAP.md (v0.1.0 to v0.3.0 under Built), CHANGELOG.md with an undated [0.3.0]
+    - Unreleased section (Added, Changed, Deviations from the handoff V1-V11, Data
+    licence, Notes) above the dated [0.2.0] - 2026-12-31 section (deviations V1-V6
+    and R25 without naming the published setting) and the dated [0.1.0] - 2026-12-28
+    section, docs/queries.md, the read-side contract for lorevault.queries (no session
+    axis on status, firewall not authorization, signatures and argument rules, visibility
     and ordering, observer and canon row keys, null dm fields, entity history as current
     belief, exact-match observer ids, authoring rule, SQLite 3.25 floor and connection
-    handling, deviations), and docs/Living_Master_Plan.md, the working copy of the
-    handoff's Living Master Plan with its Later lines, Step 4 note and change log.
+    handling, deviations), docs/checks.md, the contract for lorevault.checks (checks
+    report and never repair, the three signatures, terms, the rule table for LV-CHK-001
+    to LV-CHK-006 with formatting, world-time and per-rule notes, Rule 7 coverage,
+    the delta gate, the quarantine/queue.md file format as an add-only contract and
+    its behaviour, limits), and docs/Living_Master_Plan.md, the working copy of the
+    handoff's Living Master Plan with its Later lines, the versioning rule (TJ 2027-01-01),
+    Step 4 and Step 6 build notes and change log.
   inputs: []
   outputs: []
   edges:
@@ -96,12 +104,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.5
   review:
-    reviewed_at: '2027-01-01T18:02:20+00:00'
-    reviewed_by: audit:OPR.99.0.2.6
+    reviewed_at: '2027-01-01T19:10:10+00:00'
+    reviewed_by: audit:OPR.99.0.3.5
     summary: patched description
 - id: vault_schema
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - docs/schema.md
   - tests/test_schema.py
@@ -145,12 +153,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.5
   review:
-    reviewed_at: '2027-01-01T18:02:20+00:00'
-    reviewed_by: audit:OPR.99.0.2.6
+    reviewed_at: '2027-01-01T19:10:10+00:00'
+    reviewed_by: audit:OPR.99.0.3.5
     summary: reviewed; nothing patched
 - id: vault_compiler
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - tests/test_compiler.py
   - SOURCES.yml
@@ -178,11 +186,11 @@ nodes:
     as are the world_time columns. Rows are written in file sort order, in one transaction,
     into a temp file beside db_path. Stale sidecars are removed and os.replace swaps
     the file in, so a failed compile leaves the old index untouched and no temp file.
-    tests/test_compiler.py covers the signature, error cases, discovery and ordering,
-    dangling references, the layout (v0.1.0 DDL pinned), encoding, determinism, atomic
-    replacement, and exact rows on tests/fixtures/sample_vault/, a team-invented vault
-    (6 entities, 3 events) that SOURCES.yml lists as own; its party observations carry
-    about lists.
+    tests/test_compiler.py covers the signature (nine __all__ names), error cases,
+    discovery and ordering, dangling references, the layout (v0.1.0 DDL pinned), encoding,
+    determinism, atomic replacement, and exact rows on tests/fixtures/sample_vault/,
+    a team-invented vault (6 entities, 3 events) that SOURCES.yml lists as own; its
+    party observations carry about lists.
   inputs:
   - data_type: vault directory of entities/ and events/ YAML record files
     external: vault_files
@@ -201,12 +209,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.5
   review:
-    reviewed_at: '2027-01-01T18:02:20+00:00'
-    reviewed_by: audit:OPR.99.0.2.6
-    summary: reviewed; nothing patched
+    reviewed_at: '2027-01-01T19:10:10+00:00'
+    reviewed_by: audit:OPR.99.0.3.5
+    summary: patched description
 - id: vault_queries
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - tests/test_queries.py
   description: >-
@@ -250,12 +258,12 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.5
   review:
-    reviewed_at: '2027-01-01T18:02:20+00:00'
-    reviewed_by: audit:OPR.99.0.2.6
+    reviewed_at: '2027-01-01T19:10:10+00:00'
+    reviewed_by: audit:OPR.99.0.3.5
     summary: reviewed; nothing patched
 - id: vault_checks
   dimension: Atomic
-  status: needs_review
+  status: clean
   files:
   - tests/test_checks.py
   description: >-
@@ -290,6 +298,6 @@ nodes:
   provenance:
     last_slice: OPR.99.0.3.5
   review:
-    reviewed_at: '2026-12-31T21:24:52+00:00'
-    reviewed_by: audit:OPR.99.0.3.4
-    summary: patched description
+    reviewed_at: '2027-01-01T19:10:10+00:00'
+    reviewed_by: audit:OPR.99.0.3.5
+    summary: reviewed; nothing patched

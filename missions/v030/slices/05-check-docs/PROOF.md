@@ -23,6 +23,8 @@ Item 3 - `git grep -n -i zhentarim -- CHANGELOG.md README.md docs/checks.md` exi
 
 ## Artifacts
 
+- proof/05-qa.md - qa PASS: PASS-PENDING-TESTS: read audit of e524d6f..d4a274b, all six iteration-1 items fixed, no regression; pytest lease and ruff UNVERIFIED, owed at slice 06
+
 ## Residue / caveats
 
 - tests: not run. The lease job was queued for over 20 minutes with no start; per the lead's note the result is "pending, at slice 06". Task 5 stays open for the pytest run; the install, the version read and the readme check are done.
