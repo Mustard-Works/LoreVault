@@ -30,4 +30,7 @@ Item 3 - `git grep -n -i zhentarim -- CHANGELOG.md README.md docs/checks.md` exi
 - Licences: dependency set unchanged (no package added or changed), so no new licence check.
 - Deviation: the slice 01 proof redaction is its own commit (1830519), as the lead asked.
 - ruff: not run here.
+- Deviation (fix round 1, lead ruling): `hacf_touches` is widened to include `tests/test_compiler.py`, only to update the pinned `__all__` in `test_signature_is_exact` to the nine exported names (same fix as v0.2.0's 703da56).
+- Fix round 1 (audit FAIL iteration 1): `docs/checks.md` Conflict signature now has `summary` before `entity_id: str | None = None`; the exemption-statuses bullet moved from 002 to 003; the corrupt-queue list names the unclosed block; the Conflict constructor's non-`str` `ValueError` is stated; the new-file mode reads "created with mode `0600`, subject to the process umask". The code is unchanged.
+- Fix round 1 tests: UNVERIFIED, pending at slice 06. The lease job `lorevault-v030-05-fix` (tests/test_compiler.py, test_package.py, test_checks.py) stayed queued behind other rigs' jobs for 20 minutes and never started; `timeout` ended it with exit 124. That is not a verdict.
 [What is not covered, and where it is tracked]

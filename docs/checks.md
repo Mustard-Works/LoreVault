@@ -24,8 +24,8 @@ class Conflict:
     rule_id: str                      # "LV-CHK-001" .. "LV-CHK-006"
     severity: Literal["info", "warn", "quarantine"]
     event_id: str
-    entity_id: str | None
     summary: str
+    entity_id: str | None = None
 
 run_all_checks(conn: sqlite3.Connection) -> list[Conflict]
 append_quarantine_queue(queue_path: str | os.PathLike, conflicts: list[Conflict]) -> None
@@ -33,7 +33,8 @@ append_quarantine_queue(queue_path: str | os.PathLike, conflicts: list[Conflict]
 
 `Conflict` is frozen and hashable. Its constructor raises `ValueError` when `rule_id` does not fully
 match `LV-CHK-00[1-6]`, when `severity` is not one of the three literals, when `event_id` or
-`summary` is empty, or when `entity_id == ""` (use `None` for no entity).
+`summary` is empty, when `entity_id == ""` (use `None` for no entity), or when any field that should be
+a `str` is not one.
 
 `run_all_checks` takes an open `sqlite3.Connection` to a compiled index. An index compiled before
 v0.2.0 has no `observation_about` table and raises `sqlite3.OperationalError`; a connection to a
@@ -102,10 +103,6 @@ on `event_id` is therefore not the delta gate (below).
 - **Q1 = B `info`.** A `deceased` or `retired` entity with no usable lifecycle event gets one `info`
   on the smallest edge id on which it appears. An entity with no appearance is silent, because a
   `Conflict` needs an `event_id`.
-- **Exemption statuses are timeless, and only `type: item` is checked.** The entity's *current*
-  `status` is read, so an item destroyed at world 500 is exempt at world 100 too; there is no
-  time-aware entity status. Only an entity whose `type` is exactly `item` takes part in 003: an
-  `artifact` or `weapon` type is not checked.
 
 ### 003: ownership
 
@@ -122,6 +119,10 @@ on `event_id` is therefore not the delta gate (below).
   collision on that edge.
 - The exemptions come from the item *entity*: the tag `non_unique` in its tags, or the status
   `destroyed` or `consumed`. Events have no tags.
+- **Exemption statuses are timeless, and only `type: item` is checked.** The entity's *current*
+  `status` is read, so an item destroyed at world 500 is exempt at world 100 too; there is no
+  time-aware entity status. Only an entity whose `type` is exactly `item` takes part in 003: an
+  `artifact` or `weapon` type is not checked.
 
 ### 004: dangling references
 
@@ -240,7 +241,7 @@ format.
   `yaml` block, CRLF line endings) are copied verbatim and never rewritten, reordered or deleted.
   New text is UTF-8 with LF line endings. New entries are appended in the order above.
 - **Refuses a corrupt queue.** A queue block that does not parse, is not a mapping or has no `str`
-  `id` raises `ValueError` naming the block's line number, and the file is left untouched.
+  `id`, or a block that is never closed, raises `ValueError` naming the block's line number, and the file is left untouched.
 - **Nothing to write, nothing written.** An empty list, or one with no quarantine conflicts, creates
   no file, and leaves an existing file's bytes and mtime unchanged. The header is written only when
   the file is created, along with any missing parent directory.
@@ -248,7 +249,7 @@ format.
   `<target>.lock` across read, check and replace (the lock file is created if missing and never
   deleted), writes a temporary file beside the target, `fsync`s it, and swaps it in with
   `os.replace`, then `fsync`s the directory. A symlinked `queue_path` writes through to its target
-  and stays a link. An existing file's mode is kept; a new file is `0600`.
+  and stays a link. An existing file's mode is kept; a new file is created with mode `0600`, subject to the process umask.
 - **Inputs.** `queue_path` is a `str` or a `PathLike`. `conflicts` must be a `list` of `Conflict`,
   else `TypeError`. A directory at the path raises `IsADirectoryError`.
 - **Retention.** The file only grows, and a resolved entry stays as the DM left it. When a

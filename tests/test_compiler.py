@@ -105,6 +105,9 @@ def test_signature_is_exact():
         "what_does_observer_know",
         "get_entity_history",
         "get_timeline",
+        "Conflict",
+        "run_all_checks",
+        "append_quarantine_queue",
     ]
     assert lorevault.SchemaError is SchemaError
 
