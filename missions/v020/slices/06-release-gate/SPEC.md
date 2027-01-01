@@ -2,7 +2,7 @@
 id: OPR.99.0.2.6
 slice: 06-release-gate
 mission: v020
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Prove v0.2.0 on its release commit with the mission's release gate (who
 depends_on: [OPR.99.0.2.5]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: audited
 node_id: release_docs
 parent: null
 hacf_touches: [CHANGELOG.md]
@@ -45,9 +45,9 @@ by Q1 or Q2 (TJ answered both A, 12-31).
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: Date the CHANGELOG entry on the release commit.
-- [ ] Task 2: Run gate items 1-7 in order; item 1 through the lease (exit 75 = busy, retry).
-- [ ] Task 3: Record each command, exit code and the commit sha in the proof; hand the sha to the
+- [x] Task 1: Date the CHANGELOG entry on the release commit.
+- [x] Task 2: Run gate items 1-7 in order; item 1 through the lease (exit 75 = busy, retry).
+- [x] Task 3: Record each command, exit code and the commit sha in the proof; hand the sha to the
   lead.
 
 ## 4. The Negative Space (Constraints)

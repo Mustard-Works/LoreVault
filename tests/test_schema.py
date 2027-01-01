@@ -145,7 +145,9 @@ INT_FIELDS = [
     (
         "event",
         lambda v: {
-            "observations": f"[{{observer: x, known_from_session: {v}, certainty: c, projection: p}}]"
+            "observations": (
+                f"[{{observer: x, known_from_session: {v}, certainty: c, projection: p}}]"
+            )
         },
         "observations[0].known_from_session",
     ),

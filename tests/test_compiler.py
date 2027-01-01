@@ -98,7 +98,17 @@ def test_signature_is_exact():
         "db_path": Path,
         "return": sqlite3.Connection,
     }
-    assert lorevault.__all__ == ["__version__", "compile_vault", "SchemaError"]
+    assert lorevault.__all__ == [
+        "__version__",
+        "compile_vault",
+        "SchemaError",
+        "what_does_observer_know",
+        "get_entity_history",
+        "get_timeline",
+        "Conflict",
+        "run_all_checks",
+        "append_quarantine_queue",
+    ]
     assert lorevault.SchemaError is SchemaError
 
 
