@@ -314,8 +314,11 @@ A commit that times out or is rejected by a hook raises `GitError` and can leave
 
 1. Remove a stale lock Git left in the repository's `.git/` directory: `index.lock`, or a
    `next-index-*.lock`. Check first that no other Git process is running in that repository.
-2. Unstage the paths the failed call had staged: `git restore --staged -- <paths>` (the `GitError`
-   and `git status` name them).
+2. Unstage the paths the failed call had staged (the `GitError` and `git status` name them). Once the
+   repository has a commit, run `git restore --staged -- <paths>`. On a repository with no commit yet
+   that fails with `could not resolve 'HEAD'`; run `git rm --cached -q -- <paths>` instead. It is safe
+   there because nothing is committed, so every staged path is new. Do not use it after the first
+   commit: a path already in `HEAD` would be staged as deleted.
 3. Fix the cause (the hook's complaint, a slow disk) and run the session again. Nothing in the vault's
    files was changed by the failed commit; the event files and queue are still on disk, so call
    `commit_session` again with the same counts rather than re-ingesting (a second `ingest_session`
