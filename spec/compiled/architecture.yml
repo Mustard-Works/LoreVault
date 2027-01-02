@@ -85,29 +85,29 @@ nodes:
   - docs/ingest.md
   description: >-
     Release documents: README.md to the HACF README standard (pitch bullets for v0.1.0
-    to v0.4.0, the v0.4.0 one pre-release; Features sections for v0.2.0 on the epistemic
-    queries and leakage firewall, v0.3.0 on the consistency checks and quarantine
-    queue, and v0.4.0 on ingest, Git ops and the lore-keeper skill; checks.py, ingest.py,
-    git_ops.py, docs/checks.md and docs/ingest.md in Core Architecture and Directory
-    Structure; v0.1.0 to v0.4.0 under Built; the release badge still shows v0.3.0
-    until the v0.4.0 gate), docs/ROADMAP.md (v0.1.0 to v0.4.0 under Built), CHANGELOG.md
-    with an undated [0.4.0] - unreleased section (Added, Changed, Deviations V1-V8,
-    Data licence, Notes) above the dated [0.3.0] - 2027-01-01, [0.2.0] - 2026-12-31
-    and [0.1.0] - 2026-12-28 sections, docs/queries.md, the read-side contract for
-    lorevault.queries, docs/checks.md, the contract for lorevault.checks (three signatures,
-    terms, the LV-CHK-001 to LV-CHK-006 rule table, the delta gate, the add-only queue
-    format, limits) with a note that Conflict also accepts LV-ING-00[1-9], which run_all_checks
-    never emits and the v0.5.0 queue consumer will see, docs/ingest.md, the ingest
-    and Git contract (the ten public names, candidates D2/D3 and one mention per (entity,
-    role), resolve_entity steps 0-3 and candidates by reason, provisional ids, the
-    five gate conditions and reference points, the LV-ING-001 to LV-ING-004 table,
-    why a delta entry can name another edge, per-entity LV-ING-004, what is written
-    and the lock with the quarantine/*.lock ignore line, determinism per Python version,
-    git_ops launch, commit_session preflight, dirty_paths, ingested_sessions, newest-first
-    rollback and recompile after it, recovery after a failed commit, also with no
-    commit yet, limits, deviations V1-V8), and docs/Living_Master_Plan.md, the working
-    copy of the handoff's Living Master Plan with its Later lines, the versioning
-    rule (TJ 2027-01-01), build notes and change log through the v0.4.0 build.
+    to v0.4.0; Features sections for v0.2.0 on the epistemic queries and leakage firewall,
+    v0.3.0 on the consistency checks and quarantine queue, and v0.4.0 on ingest, Git
+    ops and the lore-keeper skill; checks.py, ingest.py, git_ops.py, docs/checks.md
+    and docs/ingest.md in Core Architecture and Directory Structure; v0.1.0 to v0.4.0
+    under Built; the release badge and the header comment show v0.4.0), docs/ROADMAP.md
+    (v0.1.0 to v0.4.0 under Built), CHANGELOG.md with the [0.4.0] - 2027-01-01 section
+    (Added, Changed, Deviations V1-V8, Data licence, Notes), dated at the v0.4.0 gate,
+    above the dated [0.3.0] - 2027-01-01, [0.2.0] - 2026-12-31 and [0.1.0] - 2026-12-28
+    sections, docs/queries.md, the read-side contract for lorevault.queries, docs/checks.md,
+    the contract for lorevault.checks (three signatures, terms, the LV-CHK-001 to
+    LV-CHK-006 rule table, the delta gate, the add-only queue format, limits) with
+    a note that Conflict also accepts LV-ING-00[1-9], which run_all_checks never emits
+    and the v0.5.0 queue consumer will see, docs/ingest.md, the ingest and Git contract
+    (the ten public names, candidates D2/D3 and one mention per (entity, role), resolve_entity
+    steps 0-3 and candidates by reason, provisional ids, the five gate conditions
+    and reference points, the LV-ING-001 to LV-ING-004 table, why a delta entry can
+    name another edge, per-entity LV-ING-004, what is written and the lock with the
+    quarantine/*.lock ignore line, determinism per Python version, git_ops launch,
+    commit_session preflight, dirty_paths, ingested_sessions, newest-first rollback
+    and recompile after it, recovery after a failed commit, also with no commit yet,
+    limits, deviations V1-V8), and docs/Living_Master_Plan.md, the working copy of
+    the handoff's Living Master Plan with its Later lines, the versioning rule (TJ
+    2027-01-01), build notes and change log through the v0.4.0 build.
   inputs: []
   outputs: []
   edges:
@@ -117,8 +117,8 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.5
   review:
-    reviewed_at: '2027-01-02T00:09:51+00:00'
-    reviewed_by: audit:OPR.99.0.4.5
+    reviewed_at: '2027-01-02T04:13:27+00:00'
+    reviewed_by: audit:OPR.99.0.4.6
     summary: patched description
 - id: vault_schema
   dimension: Atomic
@@ -377,8 +377,8 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.5
   review:
-    reviewed_at: '2027-01-02T00:09:51+00:00'
-    reviewed_by: audit:OPR.99.0.4.5
+    reviewed_at: '2027-01-02T04:13:27+00:00'
+    reviewed_by: audit:OPR.99.0.4.6
     summary: reviewed; nothing patched
 - id: vault_git_ops
   dimension: Atomic
@@ -466,6 +466,6 @@ nodes:
   provenance:
     last_slice: OPR.99.0.4.5
   review:
-    reviewed_at: '2027-01-02T00:09:51+00:00'
-    reviewed_by: audit:OPR.99.0.4.5
+    reviewed_at: '2027-01-02T04:13:27+00:00'
+    reviewed_by: audit:OPR.99.0.4.6
     summary: reviewed; nothing patched
