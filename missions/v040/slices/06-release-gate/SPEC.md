@@ -10,7 +10,7 @@ intent: "Prove v0.4.0 on its release commit with the mission 5.10 gate (v0.3.0 t
 depends_on: [OPR.99.0.4.5]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executing
+hacf_status: executed
 node_id: release_docs
 parent: null
 hacf_touches: [CHANGELOG.md]
@@ -49,8 +49,8 @@ gates and tags.
 
 - [x] Task 1: Check item 0. If it fails, stop and report.
 - [x] Task 2: Date the CHANGELOG entry on the release commit.
-- [ ] Task 3: Run items 1-7 in order; item 1 through the lease (exit 75 = busy, retry).
-- [ ] Task 4: Record each command, exit code and the commit sha in the proof; hand the sha to the
+- [x] Task 3: Run items 1-7 in order; item 1 through the lease (exit 75 = busy, retry).
+- [x] Task 4: Record each command, exit code and the commit sha in the proof; hand the sha to the
   lead.
 
 ## 4. The Negative Space (Constraints)
