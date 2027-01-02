@@ -3,7 +3,7 @@
 All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [0.4.0] - unreleased
+## [0.4.0] - 2027-01-01
 
 ### Added
 - `lorevault.ingest`: `resolve_entity(conn, mention)` links a mention only on an exact id, name or alias and holds every other mention (ambiguous, near match, no match, broken merge chain) under a deterministic `provisional:` id with ranked suggestions. `load_candidates(path)` reads a candidate file strictly, and `ingest_session(vault_dir, session_num, candidates)` validates a whole batch, decides each candidate with the delta gate plus three ingest conditions, and writes one event file per candidate as `canonical` or `quarantined`, then the quarantine queue. It is locked, all-or-nothing and undoes its own writes on failure.
