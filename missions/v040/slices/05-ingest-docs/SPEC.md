@@ -2,7 +2,7 @@
 id: OPR.99.0.4.5
 slice: 05-ingest-docs
 mission: v040
-status: active
+status: done
 stage: wip
 verified: "2026-12-31 against scaffold (hyper_scope slice create)"
 created: "2026-12-31"
@@ -10,7 +10,7 @@ intent: "Write docs/ingest.md as the ingest and git contract, note the LV-ING na
 depends_on: [OPR.99.0.4.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: executed
+hacf_status: audited
 node_id: release_docs
 parent: null
 hacf_touches: [docs/ingest.md, docs/checks.md, src/lorevault/__init__.py, pyproject.toml, tests/test_package.py, CHANGELOG.md, README.md, docs/ROADMAP.md, docs/Living_Master_Plan.md]

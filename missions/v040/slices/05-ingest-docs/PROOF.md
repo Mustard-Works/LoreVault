@@ -10,6 +10,8 @@
 
 ## Artifacts
 
+- proof/05-qa.md - qa PASS: PASS-PENDING-TESTS: read + recovery probe; fix round 1 closed the unborn-HEAD step; pytest owed via lease at slice 06
+
 ## Residue / caveats
 
 [What is not covered, and where it is tracked]
