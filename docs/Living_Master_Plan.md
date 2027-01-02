@@ -60,4 +60,5 @@
 - 2026-12-28: Released v0.1.0 (package scaffold, schema, SQLite compiler, sample vault); recorded the fictional-calendar and timed-condition "Later" items and the add-only status rule.
 - 2026-12-31: Built v0.2.0 (observer-scoped queries, leakage firewall, `about` list on observations, `docs/queries.md`); deviations from the handoff are listed in `CHANGELOG.md`. Release date follows the tag.
 - 2026-12-31: Built v0.3.0 (deterministic consistency checks `LV-CHK-001` to `LV-CHK-006`, the DM-only quarantine queue, `docs/checks.md`); deviations from the handoff are listed in `CHANGELOG.md`. Release date follows the tag.
+- 2027-01-01: Built v0.4.0 (exact-match alias resolution, the ingest gate with `LV-ING-001` to `LV-ING-004`, scoped Git commit and newest-first rollback, the `lore-keeper` skill, `docs/ingest.md`); deviations from the handoff are listed in `CHANGELOG.md`. Release date follows the tag.
 - 2027-01-01: Recorded TJ's versioning rule (point release for a fix or adjustment, next `0.x` for something new; planned milestones are not renumbered).

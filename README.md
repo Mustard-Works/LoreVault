@@ -21,7 +21,8 @@ The release badge shows v0.3.0.
 <!-- one bullet per released version, oldest first -->
 - A YAML record schema and a deterministic SQLite compiler (v0.1.0);
 - Observer-scoped, point-in-time queries that keep DM-only and future-session content out of what a player or faction knew (v0.2.0);
-- Deterministic consistency checks that return typed conflicts, and a DM-only quarantine queue for the ones that must not become canon silently (v0.3.0).
+- Deterministic consistency checks that return typed conflicts, and a DM-only quarantine queue for the ones that must not become canon silently (v0.3.0);
+- Exact-match alias resolution, a gate that writes candidate events as canon or quarantine, and one revertible Git commit per session (v0.4.0).
 <!-- /hacf:pitch -->
 
 <p align="center">
@@ -72,6 +73,13 @@ versions can ask questions of the campaign without reading every file.
 - **Checks report, never repair**: nothing in a vault or database changes.
 - The rule, queue and delta-gate contract is in [docs/checks.md](docs/checks.md).
 
+### Ingest, Git ops and the Lore Keeper skill (v0.4.0)
+- **`resolve_entity`**: links a mention only on an exact id, name or alias; anything else is held under a provisional id with suggestions for the DM.
+- **`ingest_session`**: decides each candidate event (canonical or quarantined) with the delta gate plus rules that always hold retirements and unchecked citations of the dead, and writes them all or none.
+- **`commit_session`** and **`rollback_session`**: one scoped commit per session, and a history-preserving revert, newest session first. Git is required for `git_ops`; it runs local Git only.
+- **`skills/lore-keeper/SKILL.md`**: the agent procedure from session log to commit.
+- The ingest and Git contract is in [docs/ingest.md](docs/ingest.md).
+
 ## ⚡ Get Started
 
 ### 1. Prerequisites
@@ -98,14 +106,14 @@ for row in conn.execute("SELECT id, name FROM entities"):
 
 `schema.py` turns YAML text into validated, frozen records and knows nothing about SQLite.
 `compiler.py` discovers files, calls the schema, and writes rows, and knows nothing about YAML
-semantics. `queries.py` only reads the compiled index, with `SELECT` statements. `checks.py` does the same for its rules, and its one write is the quarantine queue file. The compiled
+semantics. `queries.py` only reads the compiled index, with `SELECT` statements. `checks.py` does the same for its rules, and its one write is the quarantine queue file. `ingest.py` is the only writer of events, and `git_ops.py` the only caller of Git. The compiled
 `lorevault.db` is a build output, never committed.
 
 ## 📂 Directory Structure
 
-- `src/lorevault/` - the package: `schema.py` and `compiler.py` at v0.1.0, `queries.py` at v0.2.0, `checks.py` at v0.3.0.
+- `src/lorevault/` - the package: `schema.py` and `compiler.py` at v0.1.0, `queries.py` at v0.2.0, `checks.py` at v0.3.0, `ingest.py` and `git_ops.py` at v0.4.0.
 - `tests/` - unit tests and the sample vault in `tests/fixtures/sample_vault/`.
-- `docs/` - the record schema (`schema.md`), the read-side contract (`queries.md`), the checks and queue contract (`checks.md`) and the roadmap (`ROADMAP.md`).
+- `docs/` - the record schema (`schema.md`), the read-side contract (`queries.md`), the checks and queue contract (`checks.md`), the ingest and Git contract (`ingest.md`) and the roadmap (`ROADMAP.md`).
 
 ## 🛠️ Development
 
@@ -119,9 +127,9 @@ The plan is kept in [docs/ROADMAP.md](docs/ROADMAP.md).
 - v0.1.0: Package Scaffold, Schema & SQLite Compiler
 - v0.2.0: Epistemic Query Engine & Leakage Firewall
 - v0.3.0: Deterministic Consistency Checks & Quarantine
+- v0.4.0: Alias Resolution, Git Ops & Lore Keeper Skill
 
 ### Planned
-- v0.4.0: Alias Resolution, Git Ops & Lore Keeper Skill
 - v0.5.0: One-Way Foundry VTT Exporter
 - v1.0.0: Unified CLI, Tablehand Integration & Release
 

@@ -108,6 +108,16 @@ def test_signature_is_exact():
         "Conflict",
         "run_all_checks",
         "append_quarantine_queue",
+        "resolve_entity",
+        "ingest_session",
+        "load_candidates",
+        "Resolution",
+        "IngestResult",
+        "commit_session",
+        "rollback_session",
+        "dirty_paths",
+        "ingested_sessions",
+        "GitError",
     ]
     assert lorevault.SchemaError is SchemaError
 

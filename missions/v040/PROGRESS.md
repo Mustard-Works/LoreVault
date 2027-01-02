@@ -17,6 +17,6 @@
 | OPR.99.0.4.2 | 02-ingest-gate | audited | OPR.99.0.4.1 | 2026-12-31T22:14:27+00:00 audited |
 | OPR.99.0.4.3 | 03-git-ops | audited | OPR.99.0.4.2 | 2026-12-31T22:23:40+00:00 audited |
 | OPR.99.0.4.4 | 04-lore-keeper-skill | audited | OPR.99.0.4.2, OPR.99.0.4.3 | 2026-12-31T22:32:14+00:00 audited |
-| OPR.99.0.4.5 | 05-ingest-docs | compiled | OPR.99.0.4.4 | 2026-12-31T21:50:10+00:00 compiled |
+| OPR.99.0.4.5 | 05-ingest-docs | executed | OPR.99.0.4.4 | 2027-01-02T00:02:54+00:00 executed |
 | OPR.99.0.4.6 | 06-release-gate | compiled | OPR.99.0.4.5 | 2026-12-31T21:50:10+00:00 compiled |
 <!-- END HACF GENERATED: slice-table -->

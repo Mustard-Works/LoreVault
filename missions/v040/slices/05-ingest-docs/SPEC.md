@@ -10,7 +10,7 @@ intent: "Write docs/ingest.md as the ingest and git contract, note the LV-ING na
 depends_on: [OPR.99.0.4.4]
 hacf_schema: 1
 hacf_type: MiniPRD
-hacf_status: compiled
+hacf_status: executed
 node_id: release_docs
 parent: null
 hacf_touches: [docs/ingest.md, docs/checks.md, src/lorevault/__init__.py, pyproject.toml, tests/test_package.py, CHANGELOG.md, README.md, docs/ROADMAP.md, docs/Living_Master_Plan.md]
@@ -55,10 +55,10 @@ lead.
 
 ## 3. Implementation Plan (Task List)
 
-- [ ] Task 1: Confirm v0.3.0 slice 05 is on the base (`git log` for its commit); else stop.
-- [ ] Task 2: Write `docs/ingest.md` and the `docs/checks.md` note.
-- [ ] Task 3: Exports and version.
-- [ ] Task 4: README, ROADMAP, CHANGELOG, Living Master Plan.
+- [x] Task 1: Confirm v0.3.0 slice 05 is on the base (`git log` for its commit); else stop.
+- [x] Task 2: Write `docs/ingest.md` and the `docs/checks.md` note.
+- [x] Task 3: Exports and version.
+- [x] Task 4: README, ROADMAP, CHANGELOG, Living Master Plan.
 - [ ] Task 5: Run the oracle through the lease.
 
 ## 4. The Negative Space (Constraints)

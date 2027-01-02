@@ -3,6 +3,36 @@
 All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.4.0] - unreleased
+
+### Added
+- `lorevault.ingest`: `resolve_entity(conn, mention)` links a mention only on an exact id, name or alias and holds every other mention (ambiguous, near match, no match, broken merge chain) under a deterministic `provisional:` id with ranked suggestions. `load_candidates(path)` reads a candidate file strictly, and `ingest_session(vault_dir, session_num, candidates)` validates a whole batch, decides each candidate with the delta gate plus three ingest conditions, and writes one event file per candidate as `canonical` or `quarantined`, then the quarantine queue. It is locked, all-or-nothing and undoes its own writes on failure.
+- `LV-ING-001` to `LV-ING-004`: retiring canon (a retraction, an amendment, `supersedes` or a `state_change`) is always held; a gone entity's citation must be checkable against its death; a held candidate always has a queue entry naming it; exempt citations give an advisory.
+- `lorevault.git_ops`: `commit_session` makes one commit of only the session's new event files and queue after a preflight, `rollback_session` reverts only the newest un-reverted session without rewriting history, and `dirty_paths`, `ingested_sessions` and `GitError` support them. Local Git only; Git is required for this module.
+- `skills/lore-keeper/SKILL.md`, the agent procedure from session log to commit, and a worked example under `tests/fixtures/ingest/`.
+- `docs/ingest.md`, the ingest and Git contract, and `tests/test_ingest.py`.
+
+### Changed
+- `Conflict` accepts the rule ids `LV-ING-001` to `LV-ING-009` as well as `LV-CHK-001` to `LV-CHK-006`; `run_all_checks` never emits them.
+- The package exports the ten new names.
+
+### Deviations from the handoff
+- V1: `checks.py`, `docs/ingest.md`, a worked-example fixture, the package exports and the release docs were added to the handoff's four files.
+- V2: every non-exact match is held; the fuzzy ratio only ranks suggestions.
+- V3: the "zero conflicts" gate is the delta gate, plus two conditions (nothing retired; gone-entity citations checkable).
+- V4: retractions, amendments, `supersedes` and `state_change` candidates are held under `LV-ING-001`.
+- V5: `commit_session` commits only new event files and the queue, after a preflight that refuses anything else.
+- V6: `rollback_session` reverts only the newest un-reverted session of the vault, touching only its paths.
+- V7: the ingest and Git modules also use the standard-library modules `dataclasses`, `fcntl`, `hashlib`, `os`, `shutil`, `sqlite3`, `tempfile`, `typing` and `unicodedata`, and `yaml`.
+- V8: the public API also has `dirty_paths`, `ingested_sessions`, `GitError`, `resolve_entity`, `ingest_session`, `load_candidates`, `Resolution` and `IngestResult`.
+
+### Data licence
+The worked example and the sample vault are the team's own invention (no third-party setting text);
+`release-lines` lists no third-party data.
+
+### Notes
+- Tests ran on the host's Python only; Python 3.11 is untested until v1.0.0.
+
 ## [0.3.0] - 2027-01-01
 
 ### Added

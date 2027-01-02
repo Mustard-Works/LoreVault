@@ -21,7 +21,7 @@ All three are exported from `lorevault`.
 ```python
 @dataclass(frozen=True)
 class Conflict:
-    rule_id: str                      # "LV-CHK-001" .. "LV-CHK-006"
+    rule_id: str                      # "LV-CHK-001" .. "LV-CHK-006", or "LV-ING-001" .. "LV-ING-009"
     severity: Literal["info", "warn", "quarantine"]
     event_id: str
     summary: str
@@ -32,7 +32,7 @@ append_quarantine_queue(queue_path: str | os.PathLike, conflicts: list[Conflict]
 ```
 
 `Conflict` is frozen and hashable. Its constructor raises `ValueError` when `rule_id` does not fully
-match `LV-CHK-00[1-6]`, when `severity` is not one of the three literals, when `event_id` or
+match `LV-CHK-00[1-6]` or `LV-ING-00[1-9]`, when `severity` is not one of the three literals, when `event_id` or
 `summary` is empty, when `entity_id == ""` (use `None` for no entity), or when any field that should be
 a `str` is not one.
 
@@ -56,6 +56,11 @@ database that is not an index fails at the first query, unwrapped.
 - **Merged ids.** Rules 001 and 003 first replace every incident id whose `merged_into` chain
   resolves with the id it resolves to. A broken chain or a missing id is left as it is, and rule
   004 reports it. `entity_id` is the resolved id.
+
+**The `LV-ING-*` namespace.** `Conflict` also accepts `LV-ING-00[1-9]`, the ingest rules of
+`docs/ingest.md` (v0.4.0). `run_all_checks` never emits them: only `ingest_session` creates them, and
+it queues them through `append_quarantine_queue` like any other quarantine conflict. A consumer of the
+queue (the v0.5.0 exporter) will therefore see both namespaces.
 
 ## The rule table
 
