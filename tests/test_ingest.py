@@ -1495,7 +1495,7 @@ def test_us10_a_new_queue_file_and_events_commit(git_isolation, tmp_path):
     write_event(vault, "a.yaml")
     (vault / "quarantine" / "queue.md").write_text("q\n", encoding="utf-8")
     commit_session(vault, 1, 1, 0)
-    changed = git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").split()
+    changed = git(repo, "diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "HEAD").split()
     assert sorted(changed) == ["vault/events/a.yaml", "vault/quarantine/queue.md"]
 
 
